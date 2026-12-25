@@ -96,6 +96,8 @@ var DRV = (function(){
   }
   function setup(h){
     H = h;
+    // One-tap setup: #sync=<base64 of "link|key"> (kept on this device only, never in the repository)
+    try { var m = /[#&]sync=([^&]+)/.exec(location.hash); if (m){ var v = atob(decodeURIComponent(m[1])).split("|"); if (/^https:\/\/script\.google\.com\//.test(v[0]) && v[1]){ lsSet(KEY_URL, v[0]); lsSet(KEY_SECRET, v[1]); } history.replaceState(null, "", location.pathname); } } catch(e){}
     if ($("drvUrl")) $("drvUrl").value = url();
     if ($("drvKey")) $("drvKey").value = secret();
     if ($("drvSave")) $("drvSave").onclick = function(){ lsSet(KEY_URL, $("drvUrl").value.trim()); lsSet(KEY_SECRET, $("drvKey").value.trim()); H.toast("Saved"); test(); };

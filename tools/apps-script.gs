@@ -8,6 +8,8 @@ function doPost(e) {
     var d = JSON.parse(e.postData.contents);
     if (!d || d.key !== SECRET) return out({ok: false, error: "Wrong sync key."});
     if (d.action === "ping") return out({ok: true, root: "My Drive/" + ROOT});
+    if (d.action === "list") return out({ok: true, jobs: listJobs()});
+    if (d.action === "get") return out(getFile(d));
     if (d.action !== "file") return out({ok: false, error: "Unknown action."});
     var root = sub(DriveApp.getRootFolder(), ROOT);
     var client = sub(root, d.client || "No client");
@@ -23,6 +25,25 @@ function doPost(e) {
   } catch (err) {
     return out({ok: false, error: String(err && err.message || err)});
   }
+}
+// Every job.json under Jobs, so another device (phone / iPad) can pull the latest.
+function listJobs() {
+  var res = [], root = sub(DriveApp.getRootFolder(), ROOT), cs = root.getFolders();
+  while (cs.hasNext()) { var c = cs.next(), js = c.getFolders();
+    while (js.hasNext()) { var j = js.next(), desc = j.getDescription() || ""; if (desc.indexOf("job:") !== 0) continue;
+      var it = j.getFilesByName("job.json"); if (!it.hasNext()) continue; var f = it.next();
+      res.push({jobId: desc.slice(4), updated: f.getLastUpdated().toISOString(), text: f.getBlob().getDataAsString()}); } }
+  return res;
+}
+function getFile(d) {
+  var root = sub(DriveApp.getRootFolder(), ROOT), cs = root.getFolders();
+  while (cs.hasNext()) { var js = cs.next().getFolders();
+    while (js.hasNext()) { var j = js.next(); if (j.getDescription() !== "job:" + d.jobId) continue;
+      var folder = d.folder ? j.getFoldersByName(d.folder) : null; var base = folder ? (folder.hasNext() ? folder.next() : null) : j;
+      if (!base) return {ok: false, error: "No such folder."};
+      var it = base.getFilesByName(d.name); if (!it.hasNext()) return {ok: false, error: "No such file."};
+      return {ok: true, b64: Utilities.base64Encode(it.next().getBlob().getBytes())}; } }
+  return {ok: false, error: "No such job."};
 }
 function doGet() { return out({ok: true, app: "job-tracker-sync"}); }
 function sub(parent, name) { var it = parent.getFoldersByName(name); return it.hasNext() ? it.next() : parent.createFolder(name); }
