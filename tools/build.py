@@ -24,10 +24,14 @@ rep("Start with the client's name, or let Claude read the quote or project docum
 rep('<p class="note" style="margin:0" id="layIntro">Claude reads your marked-up photos, survey notes and requirements and draws a first layout of each wall with the furniture. Check every size before you use it.</p>',
  '<p class="note" style="margin:0" id="layIntro">Sends this job to your Drive and asks Claude for a layout: a black-and-white line drawing of each wall with your sizes, a 3D view and suggestions for the client. Claude works on it from your laptop and sends it to your phone.</p><label class="f">Anything Claude should know? (optional)<input id="reqNote" placeholder="e.g. client wants drawers on the left, mirror door"></label><div class="actions"><button class="btn" id="reqLay">Ask Claude for a layout</button><span class="note" id="reqState" style="margin:0"></span></div>')
 
+rep('function saveLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify(L)); } catch(e){ toast("Could not save on this device. Save a backup."); } }',
+    'function saveLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify(L)); } catch(e){ toast("Could not save on this device. Save a backup."); } if (window.__onLocalSave) window.__onLocalSave(); }')
+rep('<span class="status" id="drvBadge" style="--c:var(--warn)" hidden></span>', '<span class="status" id="drvBadge" style="--c:var(--warn)" hidden></span> <button type="button" id="drvTop" class="drvtop todo">● On iPad only · Sync</button>')
+rep('/* layout */', '.drvtop{font:600 13px var(--body);border-radius:999px;padding:5px 12px;border:1px solid;cursor:pointer;margin-left:4px}\n.drvtop.todo{background:#e6c36a;color:#000;border-color:#e6c36a}\n.drvtop.ok{background:transparent;color:#9ad3a8;border-color:#3d5a45}\n.drvtop.busy{background:transparent;color:#ddd;border-color:#555}\n/* layout */')
 # --- init: wait for photos, iPad wording ---
 rep('''    b.innerHTML = "<b>Saved on this device only.</b> Open the tracker from its claude.ai link while signed in to keep it in sync between your phone and computer.";''',
     '''    b.innerHTML = "<b>Saved on this iPad.</b> Works without internet. When you have Wi-Fi, use <b>Sync to Google Drive</b> in Job details.";''')
-rep('''    setStatus("Saved on this device only", "var(--warn)");''','''    setStatus("On this iPad", "var(--muted)");''')
+rep('''    setStatus("Saved on this device only", "var(--warn)");''','''    setStatus("Saved", "var(--muted)");''')
 rep('''showView(tab);
 init();
 })();''','''showView(tab);

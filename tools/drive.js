@@ -23,6 +23,21 @@ var DRV = (function(){
   function b64(blob){
     return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(String(r.result).split(",")[1] || ""); }; r.onerror = function(){ rej(r.error); }; r.readAsDataURL(blob); });
   }
+  function jobSig(jid){ var snap = H.snapshotFor(jid); snap.photos = snap.photos.map(function(p){ var o = Object.assign({}, p); delete o.dataUrl; delete o.url; return o; }); var sig = JSON.stringify(Object.assign({}, snap, {exportedAt: ""})); return sig.length + ":" + hash(sig); }
+  function photoVer(p){ return String(p.v || 0) + ":" + JSON.stringify(p.marks || []).length + ":" + (p.title || ""); }
+  function pending(){
+    if (!H) return 0; var done = sent(), jobs = H.jobs(), n = 0;
+    Object.keys(jobs).forEach(function(id){ var dirty = done["job:" + id] !== jobSig(id); if (!dirty) H.photosFor(id).forEach(function(p){ if (done["ph:" + p.id] !== photoVer(p)) dirty = true; }); if (dirty) n++; });
+    return n;
+  }
+  function paintTop(){
+    var b = $("drvTop"); if (!b) return;
+    var n = pending(), cls = busy ? "busy" : n ? "todo" : "ok";
+    b.className = "drvtop " + cls;
+    b.textContent = busy ? "Syncing…" : n ? "● On iPad only · Sync" : "✓ In Drive";
+  }
+  var autoT = null;
+  function autoSoon(ms){ clearTimeout(autoT); paintTop(); if (!url()) return; autoT = setTimeout(function(){ if (navigator.onLine && pending()) syncAll(true); }, ms || 15000); }
   function syncJob(jid, j, done){
     var where = {jobId: jid, client: clean(j.client), title: clean(j.title || "Job")};
     var snap = H.snapshotFor(jid);
@@ -35,7 +50,7 @@ var DRV = (function(){
       var chain = Promise.resolve();
       H.photosFor(jid).forEach(function(p){
         chain = chain.then(function(){
-          var k = "ph:" + p.id, ver = String(p.v || 0) + ":" + JSON.stringify(p.marks || []).length + ":" + (p.title || "");
+          var k = "ph:" + p.id, ver = photoVer(p);
           if (done[k] === ver) return;
           var base = clean(p.title || "Photo") + " - " + p.id.slice(-5);
           return window.__offAssets.get(p.assetId).then(function(orig){
@@ -53,21 +68,21 @@ var DRV = (function(){
     });
   }
   function hash(s){ var h = 0; for (var i = 0; i < s.length; i++){ h = (h * 31 + s.charCodeAt(i)) | 0; } return h; }
-  function syncAll(){
+  function syncAll(quiet){
     if (busy) return Promise.resolve(false);
-    if (!url()){ state("Sync isn't set up yet. Open Setup below."); H.toast("Drive sync isn't set up yet (Job details › Sync)."); return Promise.resolve(false); }
+    if (!url()){ state("Sync isn't set up yet. Open Setup below."); if (!quiet) H.toast("Drive sync isn't set up yet (Job details › Sync)."); return Promise.resolve(false); }
     if (!navigator.onLine){ state("No internet right now. Your jobs are safe on the iPad. Sync when you're on Wi-Fi."); return Promise.resolve(false); }
-    busy = true; var btn = $("drvSync"); if (btn) btn.disabled = true;
+    busy = true; var btn = $("drvSync"); if (btn) btn.disabled = true; paintTop();
     var jobs = H.jobs(), ids = Object.keys(jobs), done = sent(), total = 0, chain = Promise.resolve();
     state("Syncing…");
     ids.forEach(function(id){ chain = chain.then(function(){ state("Syncing " + clean(jobs[id].client) + "…"); return syncJob(id, jobs[id], done).then(function(n){ total += n; }); }); });
     return chain.then(function(){
       lsSet(KEY_LAST, new Date().toISOString());
       state((ids.length === 1 ? "Your job is" : "All " + ids.length + " jobs are") + " in Drive" + (total ? " (" + total + " photo" + (total > 1 ? "s" : "") + " sent)" : "") + ". " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}));
-      H.toast("Synced to Google Drive"); paintBadge();
+      if (!quiet) H.toast("Synced to Google Drive"); paintBadge();
     }).catch(function(e){
       state("Sync stopped: " + (e && e.message || "no connection") + " Nothing is lost. Try again.");
-    }).then(function(){ busy = false; if (btn) btn.disabled = false; });
+    }).then(function(){ busy = false; if (btn) btn.disabled = false; paintTop(); if (pending()) autoSoon(60000); });
   }
   function test(){
     if (!url()){ H.toast("Paste the sync link first."); return; }
@@ -86,7 +101,12 @@ var DRV = (function(){
     if ($("drvSave")) $("drvSave").onclick = function(){ lsSet(KEY_URL, $("drvUrl").value.trim()); lsSet(KEY_SECRET, $("drvKey").value.trim()); H.toast("Saved"); test(); };
     if ($("drvSync")) $("drvSync").onclick = syncAll;
     var l = ls(KEY_LAST, ""); if (l) state("Last sync " + new Date(l).toLocaleString([], {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) + ".");
-    paintBadge();
+    paintBadge(); paintTop();
+    if ($("drvTop")) $("drvTop").onclick = function(){ if (!url()){ H.toast("Set up Drive sync first: Job details › Sync to Google Drive › Setup."); return; } if (!navigator.onLine){ H.toast("No internet. It will sync by itself when the iPad is online."); return; } syncAll(); };
+    window.addEventListener("online", function(){ autoSoon(3000); });
+    document.addEventListener("visibilitychange", function(){ if (!document.hidden) autoSoon(3000); });
+    window.__onLocalSave = function(){ autoSoon(15000); };
+    autoSoon(4000);
   }
-  return {setup: setup, syncAll: syncAll};
+  return {setup: setup, syncAll: syncAll, paint: paintTop};
 })();
