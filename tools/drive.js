@@ -26,7 +26,7 @@ var DRV = (function(){
   function jobSig(jid){ var snap = H.snapshotFor(jid); snap.photos = snap.photos.map(function(p){ var o = Object.assign({}, p); delete o.dataUrl; delete o.url; return o; }); var sig = JSON.stringify(Object.assign({}, snap, {exportedAt: ""})); return sig.length + ":" + hash(sig); }
   function photoVer(p){ return String(p.v || 0) + ":" + JSON.stringify(p.marks || []).length + ":" + (p.title || ""); }
   function pending(){
-    if (!H) return 0; var done = sent(), jobs = H.jobs(), n = 0;
+    if (!H) return 0; if (!url()) return Object.keys(H.jobs()).length; var done = sent(), jobs = H.jobs(), n = 0;
     Object.keys(jobs).forEach(function(id){ var dirty = done["job:" + id] !== jobSig(id); if (!dirty) H.photosFor(id).forEach(function(p){ if (done["ph:" + p.id] !== photoVer(p)) dirty = true; }); if (dirty) n++; });
     return n;
   }
@@ -92,7 +92,7 @@ var DRV = (function(){
   function paintBadge(){
     var b = $("drvBadge"); if (!b) return;
     var l = ls(KEY_LAST, ""), days = l ? (Date.now() - new Date(l).getTime()) / 864e5 : 99;
-    b.hidden = !(days > 2); b.textContent = l ? "Not synced for " + Math.floor(days) + " days" : "Not synced to Drive yet";
+    b.hidden = true; b.textContent = l ? "Not synced for " + Math.floor(days) + " days" : "Not synced to Drive yet";
   }
   function setup(h){
     H = h;

@@ -28,6 +28,7 @@ rep('function saveLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify(L))
     'function saveLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify(L)); } catch(e){ toast("Could not save on this device. Save a backup."); } if (window.__onLocalSave) window.__onLocalSave(); }')
 rep('<span class="status" id="drvBadge" style="--c:var(--warn)" hidden></span>', '<span class="status" id="drvBadge" style="--c:var(--warn)" hidden></span> <button type="button" id="drvTop" class="drvtop todo">● On iPad only · Sync</button>')
 rep('/* layout */', '.drvtop{font:600 13px var(--body);border-radius:999px;padding:5px 12px;border:1px solid;cursor:pointer;margin-left:4px}\n.drvtop.todo{background:#e6c36a;color:#000;border-color:#e6c36a}\n.drvtop.ok{background:transparent;color:#9ad3a8;border-color:#3d5a45}\n.drvtop.busy{background:transparent;color:#ddd;border-color:#555}\n/* layout */')
+rep("Drag along what you measured, then type the number. Drag an end to adjust it, tap the line to change the size", "Drag along it, type the number. Drag an end to adjust, tap the line to edit")
 # --- init: wait for photos, iPad wording ---
 rep('''    b.innerHTML = "<b>Saved on this device only.</b> Open the tracker from its claude.ai link while signed in to keep it in sync between your phone and computer.";''',
     '''    b.innerHTML = "<b>Saved on this iPad.</b> Works without internet. When you have Wi-Fi, use <b>Sync to Google Drive</b> in Job details.";''')
@@ -37,7 +38,7 @@ init();
 })();''','''showView(tab);
 window.__blobReady.then(init, init);
 // ---------- Google Drive sync ----------
-DRV.setup({snapshotFor, photosFor, renderMarked, toBlob, toast, jobs: () => S.jobs, slug});
+DRV.setup({snapshotFor, photosFor, renderMarked, toBlob, toast, jobs: () => L.jobs || {}, slug});
 function snapshotFor(jid){
   const one = col => Object.entries(L[subPath(col, jid)]||{}).map(([id,d]) => Object.assign({id}, d));
   return {app:"job-tracker", version:1, exportedAt:new Date().toISOString(), job:Object.assign({}, L.jobs[jid]), tasks:one("tasks"), costs:one("costs"), hours:one("hours"), payments:one("payments"), photos:one("photos"), layouts:one("layouts")};

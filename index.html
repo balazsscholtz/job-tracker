@@ -268,7 +268,7 @@ var DRV = (function(){
   function jobSig(jid){ var snap = H.snapshotFor(jid); snap.photos = snap.photos.map(function(p){ var o = Object.assign({}, p); delete o.dataUrl; delete o.url; return o; }); var sig = JSON.stringify(Object.assign({}, snap, {exportedAt: ""})); return sig.length + ":" + hash(sig); }
   function photoVer(p){ return String(p.v || 0) + ":" + JSON.stringify(p.marks || []).length + ":" + (p.title || ""); }
   function pending(){
-    if (!H) return 0; var done = sent(), jobs = H.jobs(), n = 0;
+    if (!H) return 0; if (!url()) return Object.keys(H.jobs()).length; var done = sent(), jobs = H.jobs(), n = 0;
     Object.keys(jobs).forEach(function(id){ var dirty = done["job:" + id] !== jobSig(id); if (!dirty) H.photosFor(id).forEach(function(p){ if (done["ph:" + p.id] !== photoVer(p)) dirty = true; }); if (dirty) n++; });
     return n;
   }
@@ -334,7 +334,7 @@ var DRV = (function(){
   function paintBadge(){
     var b = $("drvBadge"); if (!b) return;
     var l = ls(KEY_LAST, ""), days = l ? (Date.now() - new Date(l).getTime()) / 864e5 : 99;
-    b.hidden = !(days > 2); b.textContent = l ? "Not synced for " + Math.floor(days) + " days" : "Not synced to Drive yet";
+    b.hidden = true; b.textContent = l ? "Not synced for " + Math.floor(days) + " days" : "Not synced to Drive yet";
   }
   function setup(h){
     H = h;
@@ -1721,7 +1721,7 @@ function buildEditor(){
   cv.addEventListener("pointerup", edUp); cv.addEventListener("pointercancel", edUp);
   window.addEventListener("resize", () => { if (!ED.el.hidden) edDraw(); });
 }
-const HINTS = {dim:"Drag along what you measured, then type the number. Drag an end to adjust it, tap the line to change the size", arrow:"Drag an arrow, then add a word if you like", note:"Tap where the note goes", warn:"Tap the problem: socket, pipe, beam, uneven floor…", pen:"Draw freely with your finger or pencil", move:"Tap a mark to edit it, drag to move it"};
+const HINTS = {dim:"Drag along it, type the number. Drag an end to adjust, tap the line to edit", arrow:"Drag an arrow, then add a word if you like", note:"Tap where the note goes", warn:"Tap the problem: socket, pipe, beam, uneven floor…", pen:"Draw freely with your finger or pencil", move:"Tap a mark to edit it, drag to move it"};
 function setTool(t){ ED.tool = t; ED.sel = -1; ED.el.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.tool===t))); $("edHint").textContent = HINTS[t]; closePanel(); edDraw(); }
 async function openEditor(p){
   if (!ED.el) buildEditor();
@@ -2236,7 +2236,7 @@ $("reqLay").onclick = async () => {
 function paintReq(){ const j = job(), r = j && j.layoutRequest; if ($("reqState") && r && !$("reqState").textContent) $("reqState").textContent = "Last asked " + new Date(r.at).toLocaleString([], {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}) + "."; }
 setInterval(paintReq, 4000);
 // ---------- Google Drive sync ----------
-DRV.setup({snapshotFor, photosFor, renderMarked, toBlob, toast, jobs: () => S.jobs, slug});
+DRV.setup({snapshotFor, photosFor, renderMarked, toBlob, toast, jobs: () => L.jobs || {}, slug});
 function snapshotFor(jid){
   const one = col => Object.entries(L[subPath(col, jid)]||{}).map(([id,d]) => Object.assign({id}, d));
   return {app:"job-tracker", version:1, exportedAt:new Date().toISOString(), job:Object.assign({}, L.jobs[jid]), tasks:one("tasks"), costs:one("costs"), hours:one("hours"), payments:one("payments"), photos:one("photos"), layouts:one("layouts")};
