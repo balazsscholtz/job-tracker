@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Job Tracker">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Job Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column workshop clipboard; sticky job header + tab strip; cards only for forms and KPI tiles */
+:root{
+  --bg:#eef2ef; --surface:#ffffff; --sunk:#e3e9e5; --ink:#1b2420; --muted:#5b6862; --line:#d5ddd8;
+  --accent:#2c5a4d; --accent-ink:#ffffff; --oak:#b4864f; --good:#2b7a4b; --warn:#a86d12; --bad:#ae3d2b;
+  --display:"Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111613; --surface:#19201c; --sunk:#0d110f; --ink:#e6ece8; --muted:#97a59e; --line:#2a332e;
+  --accent:#86c4ae; --accent-ink:#0f1a16; --oak:#d6a874; --good:#6cc391; --warn:#e2b25c; --bad:#ec8a76; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#000; --surface:#141414; --sunk:#0a0a0a; --ink:#f2f2f2; --muted:#a0a0a0; --line:#333;
+  --accent:#e6e6e6; --accent-ink:#000; --oak:#bdbdbd; --good:#9ad3a8; --warn:#e6c36a; --bad:#f08f7e; color-scheme:dark}
+:root[data-theme="unused"]{
+  --bg:#111613; --surface:#19201c; --sunk:#0d110f; --ink:#e6ece8; --muted:#97a59e; --line:#2a332e;
+  --accent:#86c4ae; --accent-ink:#0f1a16; --oak:#d6a874; --good:#6cc391; --warn:#e2b25c; --bad:#ec8a76; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.head{display:flex;align-items:center;gap:12px;padding-block:12px 8px}
+.head h1{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.head .sub{color:var(--muted);font-size:12.5px}
+.head .left{flex:1;min-width:0}
+.ring{flex:none;width:46px;height:46px}
+.ring text{font:700 12px var(--display);fill:var(--ink)}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 13.5px var(--body);padding:7px 13px;border-radius:999px;cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+main{padding-block:16px 48px;display:flex;flex-direction:column;gap:20px}
+section[hidden]{display:none!important}
+.view{display:flex;flex-direction:column;gap:20px}
+h2{font-family:var(--display);font-weight:700;font-size:17px;margin:0;text-wrap:balance}
+h3{font-family:var(--display);font-weight:700;font-size:14px;margin:0;letter-spacing:.02em}
+.eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+.note{font-size:13px;color:var(--muted)}
+.banner{padding:10px 12px;border-radius:var(--r);background:var(--sunk);font-size:13px;color:var(--muted)}
+.banner b{color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:639px){.tiles.three>.tile:last-child{grid-column:1/-1}}
+@media(min-width:640px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile .v{font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:12px;color:var(--muted)}
+.tile.hl{border-color:var(--accent)}
+.pos{color:var(--good)} .neg{color:var(--bad)} .warn{color:var(--warn)}
+.bar{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--oak);border-radius:99px}
+.moneybar{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--sunk)}
+.moneybar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1 1 140px;min-width:0}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+input,select,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+textarea{min-height:90px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:100%}
+.seg button{flex:1;border:0;background:var(--bg);color:var(--muted);font:600 13.5px var(--body);padding:9px 6px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:600 14px var(--body);padding:10px 16px;border-radius:8px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.small{padding:6px 11px;font-size:13px}
+.btn.danger{border-color:var(--bad);background:transparent;color:var(--bad)}
+.btn.danger.armed{background:var(--bad);color:var(--surface)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.preview{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--sunk);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--muted)}
+.preview b{display:block;color:var(--ink);font-size:14px;font-weight:600}
+/* lists */
+.list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.item{display:flex;gap:10px;align-items:flex-start;padding:11px 2px;border-bottom:1px solid var(--line)}
+.item .main{flex:1;min-width:0}
+.item .t{font-weight:500;overflow-wrap:anywhere}
+.item .m{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px}
+.item .amt{text-align:right;white-space:nowrap;font-weight:600}
+.item .amt small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+.item.clickable{cursor:pointer}
+.item.clickable:hover{background:var(--sunk)}
+.chip{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.chip.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.chip.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.chip.good{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.chip.key{background:color-mix(in srgb,var(--oak) 22%,transparent);color:var(--ink)}
+/* tasks */
+.group{display:flex;flex-direction:column;gap:6px}
+.ghead{display:flex;align-items:center;gap:10px}
+.ghead h3{flex:1}
+.ghead .bar{flex:0 0 90px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid var(--line)}
+.task input[type=checkbox]{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--accent);cursor:pointer}
+.task.done .t{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.task .main{flex:1;min-width:0}
+.task .m{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
+.icon{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:4px 6px;border-radius:6px;font-size:13px}
+.icon:hover{background:var(--sunk);color:var(--ink)}
+.empty{padding:18px;text-align:center;color:var(--muted);font-size:13.5px;border:1px dashed var(--line);border-radius:var(--r)}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toolbar .grow{flex:1}
+.switch{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+.switch input{width:18px;height:18px;accent-color:var(--accent)}
+.lines .ln{display:grid;grid-template-columns:auto 1fr 120px auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.lines .ln input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.lines .ln input[type=text]{padding:7px 8px;font-size:14px}
+.lines .ln input.amtin{text-align:right;padding:7px 8px;font-size:14px}
+.sumline{display:flex;justify-content:space-between;font-weight:600;padding-top:4px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px}
+.kv .k{color:var(--muted)}
+.kv .v{text-align:right;font-weight:600}
+.kv .tot{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+details.card summary{cursor:pointer;font-family:var(--display);font-weight:700;font-size:15px;list-style:none}
+details.card summary::after{content:" +";color:var(--muted)}
+details.card[open] summary::after{content:" −"}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.brow .bar{grid-column:1/-1;height:6px}
+.brow .r{text-align:right;font-weight:600;white-space:nowrap}
+.brow .sub{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.bar.over>i{background:var(--bad)} .bar.near>i{background:var(--warn)}
+.bigline{font-family:var(--display);font-weight:700;font-size:18px}
+.timer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.timer .clock{font-family:var(--display);font-weight:700;font-size:26px;min-width:90px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:13.5px;z-index:20;max-width:calc(100% - 32px)}
+.status{font-size:11.5px;color:var(--muted);display:inline-flex;gap:5px;align-items:center}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,var(--muted))}
+@media (prefers-reduced-motion: no-preference){.bar>i{transition:width .3s ease}}
+
+/* site survey */
+.chip.bad{background:rgba(174,61,43,.14)} .chip.warn{background:rgba(168,109,18,.16)} .chip.good{background:rgba(43,122,75,.14)} .chip.key{background:rgba(180,134,79,.22)}
+.photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.photos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ph{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface);cursor:pointer;display:flex;flex-direction:column;min-width:0;padding:0;text-align:left;font:inherit;color:inherit}
+.ph .thumb{position:relative;width:100%;padding-top:75%;background:var(--sunk)}
+.ph .thumb canvas{position:absolute;inset:0;width:100%;height:100%}
+.ph .cap{padding:8px 10px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ph .cap .t{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph .cap .m{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap}
+.camrow{display:flex;gap:8px;flex-wrap:wrap}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.upl{font-size:13px;color:var(--muted)}
+/* editor */
+.ed{position:fixed;inset:0;z-index:30;background:#111;color:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.ed .bar1{display:flex;gap:8px;align-items:center;padding:8px max(10px,env(safe-area-inset-left,0px)) 6px max(10px,env(safe-area-inset-right,0px))}
+.ed .bar1 input{flex:1;min-width:0;background:#222;color:#fff;border-color:#333}
+.ed .tools{display:flex;gap:6px;overflow-x:auto;padding:0 max(10px,env(safe-area-inset-left,0px)) 8px}
+.ed .tools button,.ed .bar1 button{flex:none;border:1px solid #3a3a3a;background:#1d1d1d;color:#eee;font:600 13.5px var(--body);padding:9px 12px;border-radius:8px;cursor:pointer;min-height:40px}
+.ed .tools button[aria-pressed="true"]{background:#ffd400;color:#111;border-color:#ffd400}
+.ed .tools .sep{width:1px;background:#333;flex:none}
+.ed .bar1 .save{background:#ffd400;color:#111;border-color:#ffd400}
+.ed .stage{flex:1;position:relative;min-height:0}
+.ed #edCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.ed .hint{position:absolute;left:50%;transform:translateX(-50%);top:8px;background:rgba(0,0,0,.65);padding:5px 10px;border-radius:6px;font-size:12.5px;pointer-events:none;max-width:90%;text-align:center}
+.ed .panel{background:#1b1b1b;border-top:1px solid #333;padding:10px max(12px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:8px}
+.ed .panel input{background:#222;color:#fff;border-color:#444;font-size:17px}
+.ed .panel .lbl{font-size:12.5px;color:#bbb}
+.ed .panel .actions .btn.ghost{color:#ffd400;border-color:#ffd400}
+.ed .panel .quick{display:flex;gap:6px;flex-wrap:wrap}
+.ed .panel .quick button{border:1px solid #444;background:#262626;color:#eee;border-radius:99px;padding:5px 10px;font-size:13px;cursor:pointer}
+.ed .btn.danger{color:#ff8c78;border-color:#ff8c78}
+.ed .btn.danger.armed{background:#ff8c78;color:#111}
+.ed .cus{display:flex;gap:8px;overflow-x:auto}
+.ed .cu{flex:none;width:120px;border:1px solid #444;background:#222;color:#ddd;border-radius:8px;padding:0;overflow:hidden;cursor:pointer;text-align:left;font:12px var(--body)}
+.ed .cu canvas{position:static;display:block;width:120px;height:80px;touch-action:auto}
+.ed .cu span{display:block;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed .panel{max-height:55vh;overflow-y:auto}
+.ed .camrow .btn{color:#ffd400;border-color:#ffd400}
+.cc{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.cc .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+@media (max-width:640px){.cc .grid2{grid-template-columns:1fr}}
+.cc-prev{overflow-x:auto;font-size:12px}
+.cc-prev table{border-collapse:collapse;width:100%}
+.cc-prev th,.cc-prev td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left;white-space:nowrap}
+/* layout */
+.lay-wall{border:1px solid var(--line);border-radius:var(--r);padding:10px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.svgwrap{overflow-x:auto}
+.svgwrap svg{display:block;width:100%;min-width:520px;height:auto}
+.lay-svg .wall{fill:none;stroke:var(--muted);stroke-width:6}
+.lay-svg .floor{stroke:var(--ink);stroke-width:8}
+.lay-svg .feat{fill:var(--sunk);stroke:var(--warn);stroke-width:5;stroke-dasharray:24 14}
+.lay-svg .unit{fill:rgba(180,134,79,.10);stroke:var(--oak);stroke-width:8}
+.lay-svg .div{stroke:var(--oak);stroke-width:5}
+.lay-svg .inner{stroke:var(--muted);stroke-width:4}
+.lay-svg .rail{stroke:var(--accent);stroke-width:8;stroke-linecap:round}
+.lay-svg .drw{fill:var(--surface);stroke:var(--muted);stroke-width:4}
+.lay-svg .dim{stroke:var(--muted);stroke-width:3}
+.lay-svg text{fill:var(--ink);font-family:var(--body)}
+.lay-svg .tlab{fill:var(--muted)}
+.lay-svg .tfeat{fill:var(--warn)}
+.utable{width:100%;border-collapse:collapse;font-size:13.5px}
+.utable th,.utable td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.utable th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.utable td.n{text-align:right;white-space:nowrap}
+.blist{margin:0;padding-left:18px;font-size:13.5px;display:flex;flex-direction:column;gap:3px}
+</style>
+</head>
+<body>
+<script>
+(function(){
+"use strict";
+window.__blobs = {};
+function openDb(){ return new Promise(function(res, rej){ var r = indexedDB.open("jobtracker-ipad", 1); r.onupgradeneeded = function(){ r.result.createObjectStore("blobs"); }; r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; }); }
+var dbp = openDb();
+function tx(mode, fn){ return dbp.then(function(db){ return new Promise(function(res, rej){ var t = db.transaction("blobs", mode), st = t.objectStore("blobs"), out = fn(st); t.oncomplete = function(){ res(out && out.result !== undefined ? out.result : out); }; t.onerror = function(){ rej(t.error); }; }); }); }
+window.__blobReady = dbp.then(function(db){ return new Promise(function(res){ var t = db.transaction("blobs","readonly"), st = t.objectStore("blobs"), c = st.openCursor(); c.onsuccess = function(){ var cur = c.result; if (cur){ window.__blobs[cur.key] = URL.createObjectURL(cur.value); cur.continue(); } else res(); }; c.onerror = function(){ res(); }; }); }).catch(function(){});
+function rid(){ return "a" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+window.__offAssets = {
+  upload: function(blob){ var id = rid(); return tx("readwrite", function(st){ st.put(blob, id); }).then(function(){ window.__blobs[id] = URL.createObjectURL(blob); return {id: id, url: ""}; }, function(){ var e = new Error("The iPad storage is full."); throw e; }); },
+  delete: function(id){ return tx("readwrite", function(st){ st.delete(id); }).then(function(){ delete window.__blobs[id]; }); },
+  get: function(id){ return tx("readonly", function(st){ return st.get(id); }); }
+};
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+if ("serviceWorker" in navigator) window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+document.documentElement.setAttribute("data-theme", "dark");
+})();
+</script>
+<script>
+// Google Drive sync for the iPad Job Tracker, through Bobby's own Apps Script web app.
+// No Google sign-in on the iPad: the script runs as Bobby and writes into Drive › Jobs › Client › Job.
+var DRV = (function(){
+  "use strict";
+  var H = null, busy = false;
+  var KEY_URL = "jobtracker.ipad.syncurl", KEY_SECRET = "jobtracker.ipad.synckey", KEY_SENT = "jobtracker.ipad.sent", KEY_LAST = "jobtracker.ipad.lastsync";
+  var DEFAULT_URL = "", DEFAULT_SECRET = "";
+  function $(id){ return document.getElementById(id); }
+  function ls(k, d){ try { var v = localStorage.getItem(k); return v === null ? d : v; } catch(e){ return d; } }
+  function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+  function url(){ return ls(KEY_URL, DEFAULT_URL); }
+  function secret(){ return ls(KEY_SECRET, DEFAULT_SECRET); }
+  function sent(){ try { return JSON.parse(ls(KEY_SENT, "{}")) || {}; } catch(e){ return {}; } }
+  function state(t){ var el = $("drvState"); if (el) el.textContent = t || ""; }
+  function clean(n){ return String(n || "").replace(/[\\\/:*?"<>|#]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Untitled"; }
+
+  function post(body){
+    body.key = secret();
+    return fetch(url(), {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body), redirect: "follow"})
+      .then(function(r){ return r.text(); })
+      .then(function(t){ var j; try { j = JSON.parse(t); } catch(e){ throw new Error("The sync link didn't answer properly. Check the link in Setup."); } if (!j.ok) throw new Error(j.error || "Drive refused the file."); return j; });
+  }
+  function b64(blob){
+    return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(String(r.result).split(",")[1] || ""); }; r.onerror = function(){ rej(r.error); }; r.readAsDataURL(blob); });
+  }
+  function syncJob(jid, j, done){
+    var where = {jobId: jid, client: clean(j.client), title: clean(j.title || "Job")};
+    var snap = H.snapshotFor(jid);
+    snap.photos = snap.photos.map(function(p){ var o = Object.assign({}, p); delete o.dataUrl; delete o.url; return o; });
+    var text = JSON.stringify(snap, null, 1), n = 0, sig = JSON.stringify(Object.assign({}, snap, {exportedAt: ""}));
+    var jkey = "job:" + jid;
+    var first = done[jkey] === sig.length + ":" + hash(sig) ? Promise.resolve() :
+      post(Object.assign({action: "file", name: "job.json", mime: "application/json", text: text}, where)).then(function(){ done[jkey] = sig.length + ":" + hash(sig); lsSet(KEY_SENT, JSON.stringify(done)); });
+    return first.then(function(){
+      var chain = Promise.resolve();
+      H.photosFor(jid).forEach(function(p){
+        chain = chain.then(function(){
+          var k = "ph:" + p.id, ver = String(p.v || 0) + ":" + JSON.stringify(p.marks || []).length + ":" + (p.title || "");
+          if (done[k] === ver) return;
+          var base = clean(p.title || "Photo") + " - " + p.id.slice(-5);
+          return window.__offAssets.get(p.assetId).then(function(orig){
+            var a = orig && !done[k + ":o"] ? b64(orig).then(function(d){ return post(Object.assign({action: "file", folder: "Photos", name: base + ".jpg", mime: "image/jpeg", b64: d}, where)); }).then(function(){ done[k + ":o"] = 1; }) : Promise.resolve();
+            return a.then(function(){
+              if (!(p.marks || []).length) return;
+              return H.renderMarked(p, 1600).then(function(cv){ return H.toBlob(cv, 0.8); }).then(b64).then(function(d){
+                return post(Object.assign({action: "file", folder: "Photos", name: base + " (marked).jpg", mime: "image/jpeg", b64: d}, where));
+              });
+            });
+          }).then(function(){ done[k] = ver; n++; lsSet(KEY_SENT, JSON.stringify(done)); state("Sent " + n + " photo" + (n > 1 ? "s" : "") + " for " + where.client + "…"); });
+        });
+      });
+      return chain.then(function(){ return n; });
+    });
+  }
+  function hash(s){ var h = 0; for (var i = 0; i < s.length; i++){ h = (h * 31 + s.charCodeAt(i)) | 0; } return h; }
+  function syncAll(){
+    if (busy) return;
+    if (!url()){ state("Sync isn't set up yet. Open Setup below."); return; }
+    if (!navigator.onLine){ state("No internet right now. Your jobs are safe on the iPad. Sync when you're on Wi-Fi."); return; }
+    busy = true; var btn = $("drvSync"); if (btn) btn.disabled = true;
+    var jobs = H.jobs(), ids = Object.keys(jobs), done = sent(), total = 0, chain = Promise.resolve();
+    state("Syncing…");
+    ids.forEach(function(id){ chain = chain.then(function(){ state("Syncing " + clean(jobs[id].client) + "…"); return syncJob(id, jobs[id], done).then(function(n){ total += n; }); }); });
+    chain.then(function(){
+      lsSet(KEY_LAST, new Date().toISOString());
+      state((ids.length === 1 ? "Your job is" : "All " + ids.length + " jobs are") + " in Drive" + (total ? " (" + total + " photo" + (total > 1 ? "s" : "") + " sent)" : "") + ". " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}));
+      H.toast("Synced to Google Drive"); paintBadge();
+    }).catch(function(e){
+      state("Sync stopped: " + (e && e.message || "no connection") + " Nothing is lost. Try again.");
+    }).then(function(){ busy = false; if (btn) btn.disabled = false; });
+  }
+  function test(){
+    if (!url()){ H.toast("Paste the sync link first."); return; }
+    state("Testing…");
+    post({action: "ping"}).then(function(j){ state("Connected to Drive" + (j.root ? " (" + j.root + ")" : "") + "."); }).catch(function(e){ state("Test failed: " + (e && e.message || "no connection")); });
+  }
+  function paintBadge(){
+    var b = $("drvBadge"); if (!b) return;
+    var l = ls(KEY_LAST, ""), days = l ? (Date.now() - new Date(l).getTime()) / 864e5 : 99;
+    b.hidden = !(days > 2); b.textContent = l ? "Not synced for " + Math.floor(days) + " days" : "Not synced to Drive yet";
+  }
+  function setup(h){
+    H = h;
+    if ($("drvUrl")) $("drvUrl").value = url();
+    if ($("drvKey")) $("drvKey").value = secret();
+    if ($("drvSave")) $("drvSave").onclick = function(){ lsSet(KEY_URL, $("drvUrl").value.trim()); lsSet(KEY_SECRET, $("drvKey").value.trim()); H.toast("Saved"); test(); };
+    if ($("drvSync")) $("drvSync").onclick = syncAll;
+    var l = ls(KEY_LAST, ""); if (l) state("Last sync " + new Date(l).toLocaleString([], {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) + ".");
+    paintBadge();
+  }
+  return {setup: setup, syncAll: syncAll};
+})();
+
+</script>
+
+
+<style>
+.jobbar{display:flex;gap:8px;align-items:center;padding-top:10px}
+.jobbar select{flex:1;min-width:0;font-weight:600;padding:7px 9px;font-size:14px}
+.jobbar .btn{flex:none}
+.req{white-space:pre-wrap;font-size:13.5px;color:var(--ink);background:var(--sunk);border-radius:8px;padding:10px 12px;max-height:220px;overflow:auto}
+.steps{display:flex;flex-direction:column;gap:16px}
+.drop{border:1.5px dashed var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.ai-status{font-size:13px;color:var(--muted);min-height:1.2em}
+.ai-status.err{color:var(--bad)}
+.ptask{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.ptask input,.ptask select{padding:6px 8px;font-size:13.5px}
+.ptask .g{grid-column:1/2;font-size:12px}
+@media(max-width:520px){.ptask{grid-template-columns:minmax(0,1fr) auto}.ptask input[type=date]{grid-column:1/2}}
+.welcome{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.welcome h2{font-size:22px}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="jobbar">
+      <select id="jobSel" aria-label="Choose a job"></select>
+      <button class="btn small" id="newJobBtn">+ New job</button>
+    </div>
+    <div class="head">
+      <div class="left">
+        <h1 id="jobTitle">Job tracker</h1>
+        <div class="sub"><span id="jobSub"></span> <span class="status" id="syncStatus">Connecting…</span> <span class="status" id="drvBadge" style="--c:var(--warn)" hidden></span></div>
+      </div>
+      <svg class="ring" viewBox="0 0 46 46" aria-label="Tasks done"><circle cx="23" cy="23" r="19" fill="none" stroke="var(--sunk)" stroke-width="6"/><circle id="ringArc" cx="23" cy="23" r="19" fill="none" stroke="var(--oak)" stroke-width="6" stroke-linecap="round" transform="rotate(-90 23 23)" stroke-dasharray="0 200"/><text id="ringTxt" x="23" y="27" text-anchor="middle">0%</text></svg>
+    </div>
+    <nav class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+      <button role="tab" data-tab="survey" aria-selected="false">Site survey</button>
+      <button role="tab" data-tab="tasks" aria-selected="false">Tasks</button>
+      <button role="tab" data-tab="costs" aria-selected="false">Costs</button>
+      <button role="tab" data-tab="hours" aria-selected="false">Hours</button>
+      <button role="tab" data-tab="payments" aria-selected="false">Payments</button>
+      <button role="tab" data-tab="job" aria-selected="false">Job details</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="banner" id="modeBanner" hidden></div>
+
+  <!-- WELCOME (no jobs yet) -->
+  <section class="view" id="v-welcome" hidden>
+    <div class="card welcome">
+      <span class="eyebrow">Job tracker</span>
+      <h2>Track every job from quote to handover</h2>
+      <p class="note" style="margin:0">Each job gets its own tasks, purchases (net or gross), budget, hours and payments. Start with the client's name, or let Claude read the quote or project document for you.</p>
+      <button class="btn" data-newjob>+ New job</button>
+    </div>
+  </section>
+
+  <!-- NEW JOB -->
+  <section class="view" id="v-new" hidden>
+    <div class="toolbar"><h2 class="grow">New job</h2><button class="btn ghost small" id="nCancel">Cancel</button></div>
+
+    <div class="card" id="aiCard">
+      <h3>1 · Start from a document (optional)</h3>
+      <div class="drop">
+        <label class="f">Quote, project summary or photo of it (PDF, image or text file)<input type="file" id="nFile" accept=".pdf,.txt,.md,.csv,image/*,application/pdf,text/plain"></label>
+        <label class="f">…or paste the text or describe the job<textarea id="nPaste" placeholder="e.g. Client Marta García, Calle Mayor 5. Two fitted wardrobes 180 × 250, white doors, fit 10–14 March. Price 3.200 € without IVA, 40% deposit."></textarea></label>
+        <div class="actions"><button class="btn" id="aiRead">Fill in with Claude</button><button class="btn ghost" id="aiStop" hidden>Stop</button></div>
+        <div class="ai-status" id="aiStatus"></div>
+      </div>
+      <p class="note" style="margin:0" id="aiNote">Claude reads the document and fills in the client, price, dates, a task list and a cost budget. Check everything before you create the job.</p>
+    </div>
+
+    <div class="card">
+      <h3>2 · Client and job</h3>
+      <div class="row">
+        <label class="f">Client name *<input id="nClient" type="text" placeholder="e.g. Antonio López"></label>
+        <label class="f">Job title *<input id="nTitle" type="text" placeholder="e.g. Wardrobes and vestidor"></label>
+      </div>
+      <div class="row">
+        <label class="f">Address<input id="nAddr" type="text"></label>
+        <label class="f">Phone or email<input id="nContact" type="text"></label>
+      </div>
+      <div class="row">
+        <label class="f">Work starts<input id="nStart" type="date"></label>
+        <label class="f">Work ends<input id="nEnd" type="date"></label>
+      </div>
+      <label class="f">Requirements and notes<textarea id="nReq" style="font-family:var(--body);font-size:14px;min-height:110px" placeholder="Sizes, finishes, what the client wants, what is not included…"></textarea></label>
+    </div>
+
+    <div class="card">
+      <h3>3 · Price the client pays</h3>
+      <div class="lines" id="nLines"></div>
+      <div class="actions"><button class="btn ghost small" id="nAddLine">+ Add price line</button><span class="grow"></span><b id="nLinesTotal"></b></div>
+      <div class="row">
+        <label class="f">Deposit %<input id="nDep" type="text" inputmode="decimal" value="40"></label>
+        <label class="f">My hourly rate €<input id="nRate" type="text" inputmode="decimal" value="28"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>4 · Cost budget (incl. IVA)</h3>
+      <p class="note" style="margin:0">What you expect to spend per category. The tracker warns you when you get close or go over.</p>
+      <div class="lines" id="nBudget"></div>
+      <div class="sumline"><span>Estimated cost</span><span id="nBudgetTotal"></span></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar"><h3 class="grow">5 · Tasks</h3><button class="btn ghost small" id="nStd">Standard checklist</button></div>
+      <p class="note" style="margin:0">The standard checklist plans backwards from the start date. Edit, remove or add tasks.</p>
+      <div id="nTasks"></div>
+      <div class="actions"><button class="btn ghost small" id="nAddTask">+ Add task</button></div>
+    </div>
+
+    <div class="actions"><button class="btn" id="nCreate">Create job</button><span class="note" id="nCreateMsg"></span></div>
+  </section>
+
+  <!-- OVERVIEW -->
+  <section class="view" id="v-overview" hidden>
+    <div class="tiles" id="kpis"></div>
+    <div class="card">
+      <div class="toolbar"><h2 class="grow">Where the money stands</h2><span class="note" id="moneyNote"></span></div>
+      <div class="moneybar" id="moneyBar"></div>
+      <div class="legend" id="moneyLegend"></div>
+      <div class="kv" id="moneyKv"></div>
+      <p class="note" style="margin:0">Margin counts purchases at the gross price (IVA included), because that is what leaves your pocket on a job billed without IVA.</p>
+    </div>
+    <div class="card">
+      <div class="toolbar"><h2 class="grow">Budget</h2><button class="btn ghost small" data-goto="costs">Details</button></div>
+      <div id="budgetSummary"></div>
+    </div>
+    <div class="card">
+      <div class="toolbar"><h2 class="grow">Next up</h2><button class="btn ghost small" data-goto="tasks">All tasks</button></div>
+      <div id="nextUp"></div>
+    </div>
+    <div class="card">
+      <div class="toolbar"><h2 class="grow">Client and requirements</h2><button class="btn ghost small" data-goto="job">Edit</button></div>
+      <div id="clientBox"></div>
+    </div>
+  </section>
+
+  <!-- TASKS -->
+  <section class="view" id="v-tasks" hidden>
+    <div class="toolbar">
+      <h2 class="grow" id="taskCount">Tasks</h2>
+      <label class="switch"><input type="checkbox" id="showDone" checked> Show done</label>
+    </div>
+    <div id="taskGroups" class="view"></div>
+    <div class="card" id="taskForm">
+      <h3 id="taskFormTitle">Add a task</h3>
+      <label class="f">Task<input id="tTitle" type="text" placeholder="e.g. Ask the supplier about hinge drilling"></label>
+      <div class="row">
+        <label class="f">Due<input id="tDue" type="date"></label>
+        <label class="f">Phase<select id="tGroup"></select></label>
+      </div>
+      <label class="switch"><input type="checkbox" id="tKey"> Can't slip (key date)</label>
+      <div class="actions">
+        <button class="btn" id="tSave">Add task</button>
+        <button class="btn ghost" id="tCancel" hidden>Cancel</button>
+        <span class="grow"></span>
+        <button class="btn danger" id="tDel" hidden>Delete</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- COSTS -->
+  <section class="view" id="v-costs" hidden>
+    <div class="tiles three" id="costTiles"></div>
+    <p class="note" id="costNote" style="margin:-8px 0 0" hidden></p>
+    <div class="card" id="budgetCard">
+      <div class="toolbar"><h2 class="grow">Budget vs spent</h2><button class="btn ghost small" id="bEdit">Edit budget</button></div>
+      <div id="budgetTop"></div>
+      <div id="budgetRows"></div>
+      <div id="budgetEdit" class="view" style="gap:10px" hidden>
+        <p class="note" style="margin:0">Your estimated cost per category, IVA included (what actually leaves your pocket).</p>
+        <div class="lines" id="budgetInputs"></div>
+        <div class="actions"><button class="btn small" id="bSave">Save budget</button><button class="btn ghost small" id="bCancel">Cancel</button></div>
+      </div>
+    </div>
+    <div class="card" id="costForm">
+      <h3 id="cFormTitle">Add a purchase</h3>
+      <div class="row">
+        <label class="f">What<input id="cDesc" type="text" placeholder="e.g. 48 soft-close hinges"></label>
+        <label class="f">Supplier<input id="cSupp" type="text" list="suppliers" placeholder="Supplier"></label>
+      </div>
+      <datalist id="suppliers"></datalist>
+      <label class="f">Where it comes from<select id="cSrc"><option value="bought">Bought for this job</option><option value="stock">From my stock (paid earlier, charge it to this job)</option><option value="free">Free / given to me (record only, costs 0)</option></select></label>
+      <div class="row">
+        <label class="f"><span id="cAmtLbl">Amount €</span><input id="cAmt" type="text" inputmode="decimal" placeholder="0,00"></label>
+        <div class="f" style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)">This amount is
+          <div class="seg" id="cMode"><button type="button" data-v="net" aria-pressed="true">Net (sin IVA)</button><button type="button" data-v="gross" aria-pressed="false">Gross (con IVA)</button></div>
+        </div>
+      </div>
+      <div class="row">
+        <label class="f">IVA<select id="cIva"><option value="21">21%</option><option value="10">10%</option><option value="4">4%</option><option value="0">No IVA</option></select></label>
+        <label class="f">Category<select id="cCat"></select></label>
+        <label class="f">Part of the job<input id="cArea" type="text" placeholder="optional, e.g. Wardrobe 1"></label>
+      </div>
+      <div class="row">
+        <label class="f">Date<input id="cDate" type="date"></label>
+        <label class="f" id="cPaidWrap">Status<select id="cPaid"><option value="paid">Paid</option><option value="unpaid">Not paid yet</option></select></label>
+      </div>
+      <div class="preview" id="cPreview"></div>
+      <div class="actions">
+        <button class="btn" id="cSave">Add purchase</button>
+        <button class="btn ghost" id="cCancel" hidden>Cancel</button>
+        <span class="grow"></span>
+        <button class="btn danger" id="cDel" hidden>Delete</button>
+      </div>
+    </div>
+    <div class="toolbar"><h2 class="grow">Purchases</h2><select id="cFilter" style="width:auto"><option value="">All categories</option></select></div>
+    <div id="costList"></div>
+  </section>
+
+  <!-- HOURS -->
+  <section class="view" id="v-hours" hidden>
+    <div class="tiles three" id="hourTiles"></div>
+    <div class="card">
+      <h3>Timer</h3>
+      <div class="timer"><span class="clock" id="tmClock">0:00</span><span class="note" id="tmInfo"></span></div>
+      <div class="actions"><button class="btn" id="tmBtn">Start timer</button><button class="btn ghost" id="tmDiscard" hidden>Discard</button></div>
+    </div>
+    <div class="card" id="hourForm">
+      <h3 id="hFormTitle">Log hours</h3>
+      <div class="row">
+        <label class="f">Date<input id="hDate" type="date"></label>
+        <label class="f">Hours (2,5 or 2:30)<input id="hHrs" type="text" inputmode="decimal" placeholder="0"></label>
+        <label class="f">Who<select id="hWho"><option>Me</option><option>Helper</option></select></label>
+      </div>
+      <div class="row">
+        <label class="f">Work<select id="hAct"><option>Measuring &amp; site visit</option><option>Design &amp; drawings</option><option>Ordering &amp; calls</option><option>Shopping &amp; pickup</option><option>Workshop prep</option><option>Transport</option><option>Installation</option><option>Handover &amp; snags</option><option>Other</option></select></label>
+        <label class="f">Note<input id="hNote" type="text" placeholder="optional"></label>
+      </div>
+      <div class="actions">
+        <button class="btn" id="hSave">Log hours</button>
+        <button class="btn ghost" id="hCancel" hidden>Cancel</button>
+        <span class="grow"></span>
+        <button class="btn danger" id="hDel" hidden>Delete</button>
+      </div>
+    </div>
+    <h2>Log</h2>
+    <div id="hourList"></div>
+  </section>
+
+  <!-- PAYMENTS -->
+  <section class="view" id="v-payments" hidden>
+    <div class="tiles three" id="payTiles"></div>
+    <div class="card" id="payForm">
+      <h3 id="pFormTitle">Money in from the client</h3>
+      <div class="row">
+        <label class="f">Amount €<input id="pAmt" type="text" inputmode="decimal" placeholder="0,00"></label>
+        <label class="f">Date<input id="pDate" type="date"></label>
+      </div>
+      <div class="row">
+        <label class="f">What for<input id="pNote" type="text" placeholder="Deposit"></label>
+        <label class="f">How<select id="pHow"><option>Cash</option><option>Bank transfer</option><option>Bizum</option><option>Other</option></select></label>
+      </div>
+      <div class="actions">
+        <button class="btn" id="pSave">Add payment</button>
+        <button class="btn ghost" id="pDeposit">Fill in deposit</button>
+        <button class="btn ghost" id="pCancel" hidden>Cancel</button>
+        <span class="grow"></span>
+        <button class="btn danger" id="pDel" hidden>Delete</button>
+      </div>
+    </div>
+    <div>
+      <h2>Cash flow</h2>
+      <p class="note" style="margin:4px 0 8px">Money in from the client and every purchase you paid for this job, newest first. Items from your stock or free items are not cash, so they are left out. Tap a row to edit it.</p>
+      <div id="flowList"></div>
+    </div>
+  </section>
+
+  <!-- SITE SURVEY -->
+  <section class="view" id="v-survey" hidden>
+    <div class="card">
+      <div class="toolbar"><h2 class="grow">Site photos</h2><span class="note" id="phCount"></span></div>
+      <p class="note" style="margin:0">Take a photo of each wall, then draw measurements, notes and warnings on it. Everything is saved to this job.</p>
+      <label class="f">Room or wall for the next photos<input id="phRoom" type="text" list="phRooms" placeholder="e.g. Bedroom, wall A (window)"></label>
+      <datalist id="phRooms"></datalist>
+      <div class="camrow">
+        <span class="btn filebtn">Take photo<input type="file" id="phCam" accept="image/*" capture="environment" aria-label="Take photo"></span>
+        <span class="btn ghost filebtn">Choose from photos<input type="file" id="phLib" accept="image/*" multiple aria-label="Choose from photos"></span>
+      </div>
+      <div class="upl" id="phStatus"></div>
+      <div class="photos" id="phGrid"></div>
+    </div>
+    <div class="card">
+      <h2>Survey notes</h2>
+      <p class="note" style="margin:0">Anything not on a photo: ceiling height, floor level, wall material, access, what the client said.</p>
+      <textarea id="svNotes" style="font-family:var(--body);font-size:14px;min-height:110px" placeholder="e.g. Ceiling 2.480 mm at the window side, 2.470 at the door. Pladur walls. Skirting 10 cm, client happy to remove it."></textarea>
+      <div class="actions"><button class="btn small" id="svSave">Save notes</button><span class="note" id="svSaved"></span></div>
+    </div>
+    <div class="card" id="layCard">
+      <div class="toolbar"><h2 class="grow">Layout draft</h2><span class="note" id="layWhen"></span></div>
+      <p class="note" style="margin:0" id="layIntro">Claude reads your marked-up photos, survey notes and requirements and draws a first layout of each wall with the furniture. Check every size before you use it.</p>
+      <div class="actions"><button class="btn" id="layMake">Draft layout with Claude</button><button class="btn ghost" id="layStop" hidden>Stop</button></div>
+      <div class="ai-status" id="layStatus"></div>
+      <div id="layOut" class="view" style="gap:14px"></div>
+      <div id="layTools" class="view" style="gap:12px" hidden>
+        <label class="f">What should change?<textarea id="layChange" style="font-family:var(--body);font-size:14px;min-height:70px" placeholder="e.g. Make the wardrobe 2 columns of 90 cm, add drawers in the right column, depth 60 cm"></textarea></label>
+        <div class="actions"><button class="btn ghost" id="layRevise">Update layout</button></div>
+        <h3>Take it further</h3>
+        <div class="actions">
+          <button class="btn" id="layZip">Save for SketchUp (.zip)</button>
+          <button class="btn ghost" id="layCsv">Cut list (.csv)</button>
+          <button class="btn ghost" id="laySvg">Drawing (.svg)</button>
+        </div>
+        <div class="cc" id="ccBox">
+          <h3>Send to CorteCloud</h3>
+          <p class="note" style="margin:0">Makes the piece list for a CorteCloud "Servicio completo" (no 3D model). Type the board and edge band names as they appear in Alfaro's catalogue. They are saved with this job.</p>
+          <div class="grid2">
+            <label class="f">Carcass board (16 mm)<input id="ccCarcass" placeholder="e.g. Agl Melamina 16 mm Textil Cactus Cottone"></label>
+            <label class="f">Door board (19 mm)<input id="ccDoor" placeholder="leave empty to use the carcass board"></label>
+            <label class="f">Back panel<input id="ccBack" placeholder="e.g. HDF 3 mm Blanco. Empty = no back panels"></label>
+            <label class="f">Edge band<input id="ccEdge" placeholder="e.g. Blanco 0.4"></label>
+            <label class="f">Door edge band<input id="ccDoorEdge" placeholder="empty = same as edge band"></label>
+            <label class="f">Grain<select id="ccGrain"><option value="">Keep grain (no rotating)</option><option value="S">Pieces may rotate (no grain)</option></select></label>
+          </div>
+          <div class="actions"><button class="btn" id="ccCopy">Copy pieces for CorteCloud</button><button class="btn ghost" id="ccFile">Save as .csv</button></div>
+          <div class="cc-prev" id="ccPrev"></div>
+          <p class="note" style="margin:0">On your computer: CorteCloud › Nuevo servicio › Servicio completo › Importar piezas › "Pegar los datos de la hoja de cálculo o Excel" › paste › Crear piezas. Check every piece there before you ask for the quote. Edges: doors on all four sides, carcass parts on the front edge only, backs none.</p>
+        </div>
+        <p class="note" style="margin:0">The .zip holds a 3D model in mm (layout.dae for SketchUp Pro or Go, layout.stl for SketchUp Free), the drawing and a draft cut list. The cut list is a starting point for the Alfaro order, not a final one.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- JOB DETAILS -->
+  <section class="view" id="v-job" hidden>
+    <div class="card">
+      <h2>Client and job</h2>
+      <div class="row">
+        <label class="f">Client name<input id="jClient" type="text"></label>
+        <label class="f">Job title<input id="jTitle" type="text"></label>
+      </div>
+      <div class="row">
+        <label class="f">Address<input id="jAddr" type="text"></label>
+        <label class="f">Phone or email<input id="jContact" type="text"></label>
+      </div>
+      <div class="row">
+        <label class="f">Work starts<input id="jStart" type="date"></label>
+        <label class="f">Work ends<input id="jEnd" type="date"></label>
+      </div>
+      <label class="f">Requirements and notes<textarea id="jReq" style="font-family:var(--body);font-size:14px;min-height:130px"></textarea></label>
+      <div class="actions"><button class="btn" id="jSave">Save details</button></div>
+    </div>
+    <div class="card" id="priceCard">
+      <h2>Price the client pays</h2>
+      <p class="note" style="margin:0">Untick a line if the client drops it.</p>
+      <div class="lines" id="priceLines"></div>
+      <div class="sumline"><span>Total agreed</span><span id="priceTotal"></span></div>
+      <div class="row">
+        <label class="f">New line<input id="plLabel" type="text" placeholder="e.g. Extra shelf"></label>
+        <label class="f" style="flex:0 1 130px">Amount €<input id="plAmt" type="text" inputmode="decimal" placeholder="0,00"></label>
+        <div style="flex:0 0 auto"><button class="btn small" id="plAdd">Add line</button></div>
+      </div>
+      <div class="row">
+        <label class="f">Deposit %<input id="depPct" type="text" inputmode="decimal"></label>
+        <label class="f">My hourly rate €<input id="rate" type="text" inputmode="decimal"></label>
+        <div style="flex:0 0 auto"><button class="btn small ghost" id="saveSettings">Save</button></div>
+      </div>
+    </div>
+    <div class="card" id="drvCard">
+      <h2>Sync to Google Drive</h2>
+      <p class="note" style="margin:0">Copies every job to your Drive as <b>Jobs › Client › Job</b>: the job file, the photos and the marked-up photos. Only changes are sent. Needs Wi-Fi. Sync after every visit: the iPad alone is not a safe place to keep jobs.</p>
+      <div class="actions"><button class="btn" id="drvSync">Sync all jobs now</button><span class="note" id="drvState" style="margin:0"></span></div>
+      <details><summary class="note">Setup</summary>
+        <label class="f">Sync link (from Apps Script)<input id="drvUrl" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
+        <label class="f">Sync key<input id="drvKey" autocomplete="off" spellcheck="false"></label>
+        <div class="actions"><button class="btn small ghost" id="drvSave">Save and test</button></div>
+      </details>
+    </div>
+    <div class="card">
+      <h2>Back up this job</h2>
+      <p class="note" style="margin:0" id="saveWhere"></p>
+      <div class="actions">
+        <button class="btn" id="expJson">Save backup (.json)</button>
+        <button class="btn ghost" id="expCsv">Save purchases (.csv)</button>
+        <button class="btn ghost" id="expCopy">Copy backup text</button>
+      </div>
+      <textarea id="expText" readonly hidden></textarea>
+    </div>
+    <div class="card">
+      <h2>Bring in a job from a backup</h2>
+      <p class="note" style="margin:0">Adds the backup as a new job. Works with backups from this tracker and from the Antonillo tracker.</p>
+      <input type="file" id="impFile" accept=".json,application/json">
+      <textarea id="impText" placeholder="…or paste backup text here"></textarea>
+      <div class="actions"><button class="btn" id="impBtn">Add as a new job</button></div>
+    </div>
+    <div class="card">
+      <h2>Finish or remove</h2>
+      <div class="actions">
+        <button class="btn ghost" id="jStatus">Mark job as finished</button>
+        <span class="grow"></span>
+        <button class="btn danger" id="jDelete">Delete this job</button>
+      </div>
+      <p class="note" style="margin:0">Finished jobs stay in the list under "Finished". Deleting removes the job and everything in it for good.</p>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+"use strict";
+// ---------- constants ----------
+const GROUPS = ["Client decisions","Measure & design","Orders","Deliveries & prep","Installation","Handover"];
+const CATS = ["Boards & cutting","Glass","Hinges & hardware","Drawers & fittings","Lighting","Consumables","Helper","Transport & fuel","Tools","Other"];
+const CAT_ALIAS = {"Boards & cutting (Alfaro)":"Boards & cutting","Drawer units":"Drawers & fittings","LED lights":"Lighting"};
+const SUBS = ["tasks","costs","hours","payments","photos","layouts"];
+const LS_KEY = "jobtracker.local.v1", CUR_KEY = "jobtracker.current", TIMER_KEY = "jobtracker.timer.v1";
+const SUPPLIERS = ["Tableros Alfaro","Cristalería","Leroy Merlin","IKEA","Ferretería","Amazon","Helper"];
+
+// ---------- formatting ----------
+const eur = new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"});
+const num = new Intl.NumberFormat("de-DE",{maximumFractionDigits:2});
+const numIn = new Intl.NumberFormat("de-DE",{maximumFractionDigits:2,useGrouping:false});
+const money = v => eur.format(Math.round((v||0)*100)/100);
+const r2 = v => Math.round(v*100)/100;
+function parseNum(s){
+  if (typeof s === "number") return s;
+  s = String(s||"").replace(/[€\s]/g,"");
+  if (!s) return NaN;
+  if (s.includes(",")) s = s.replace(/\./g,"").replace(",",".");
+  else if ((s.match(/\./g)||[]).length > 1 || /^-?\d{1,3}\.\d{3}$/.test(s)) s = s.replace(/\./g,"");
+  return parseFloat(s);
+}
+function parseHours(s){ s = String(s||"").trim(); const m = s.match(/^(\d+):(\d{1,2})$/); return m ? +m[1] + (+m[2])/60 : parseNum(s); }
+const pad = n => String(n).padStart(2,"0");
+const isoOf = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const todayIso = () => isoOf(new Date());
+const validIso = s => typeof s==="string" && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+const addDays = (iso,n) => { const d = new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return isoOf(d); };
+const fmtDate = iso => iso ? new Date(iso+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}) : "";
+const fmtDateY = iso => iso ? new Date(iso+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) : "";
+const dayDiff = (a,b) => Math.round((new Date(a+"T12:00:00") - new Date(b+"T12:00:00"))/86400000);
+const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+const clone = o => JSON.parse(JSON.stringify(o));
+const catOf = c => CAT_ALIAS[c] || (CATS.includes(c) ? c : (c||"Other"));
+const srcOf = c => c.source==="stock"||c.source==="free" ? c.source : "bought";
+const SRC_LABEL = {bought:"Bought", stock:"From my stock", free:"Free"};
+function costParts(c){
+  const rate = (+c.iva||0)/100, a = +c.amount||0;
+  let net, gross;
+  if (c.entered === "gross"){ gross = a; net = a/(1+rate); } else { net = a; gross = a*(1+rate); }
+  return {net, iva: gross-net, gross};
+}
+
+// ---------- state & store ----------
+const S = {jobs:{}, tasks:{}, costs:{}, hours:{}, payments:{}, photos:{}, layouts:{}};
+let mode = "loading", db = null, cur = null, jobsLoaded = false;
+const loaded = {}; let unsubs = [];
+let L = {}; // local mode: {"jobs": {...}, "jobs/<id>/tasks": {...}}
+
+function setStatus(text, color){ const el=$("syncStatus"); el.textContent=text; el.style.setProperty("--c", color||"var(--muted)"); }
+function loadLocal(){ try { L = JSON.parse(localStorage.getItem(LS_KEY)||"{}") || {}; } catch(e){ L = {}; } }
+function saveLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify(L)); } catch(e){ toast("Could not save on this device. Save a backup."); } }
+const subPath = (sub, jid) => "jobs/"+(jid||cur)+"/"+sub;
+
+async function put(colPath,id,data){
+  if (mode === "db"){ try { await db.collection(colPath).doc(id).set(data); } catch(e){ toast(writeError(e)); throw e; } }
+  else { (L[colPath] = L[colPath]||{})[id] = clone(data); saveLocal(); syncLocalToState(); render(); }
+}
+async function del(colPath,id){
+  if (mode === "db"){ try { await db.collection(colPath).doc(id).delete(); } catch(e){ toast(writeError(e)); throw e; } }
+  else { if (L[colPath]) delete L[colPath][id]; saveLocal(); syncLocalToState(); render(); }
+}
+async function listIds(colPath){
+  if (mode === "db"){ const snap = await db.collection(colPath).get(); return snap.docs.map(d=>d.id); }
+  return Object.keys(L[colPath]||{});
+}
+function writeError(e){
+  const code = e && e.code;
+  if (code === "permission_denied" || code === "not_granted") return "You can view this tracker but not change it.";
+  if (code === "quota_exceeded") return "The tracker is full. Save backups and delete old jobs.";
+  return "Not saved. Check your connection and try again.";
+}
+function syncLocalToState(){
+  S.jobs = {}; Object.entries(L.jobs||{}).forEach(([id,d]) => S.jobs[id] = Object.assign({id}, d));
+  SUBS.forEach(s => { S[s] = {}; if (cur) Object.entries(L[subPath(s)]||{}).forEach(([id,d]) => S[s][id] = Object.assign({id}, d)); });
+}
+
+async function init(){
+  render();
+  let d = null;
+  try { if (window.claude && window.claude.use) d = await window.claude.use("db"); } catch(e){ d = null; }
+  if (d){ db = d; mode = "db"; subscribeJobs(); }
+  else {
+    mode = "local"; loadLocal(); jobsLoaded = true;
+    setStatus("On this iPad", "var(--muted)");
+    const b=$("modeBanner"); b.hidden=false;
+    b.innerHTML = "<b>Saved on this iPad.</b> Works without internet. When you have Wi-Fi, use <b>Sync to Google Drive</b> in Job details.";
+    pickJob(readCur());
+  }
+}
+function readCur(){ try { return localStorage.getItem(CUR_KEY); } catch(e){ return null; } }
+function writeCur(id){ try { id ? localStorage.setItem(CUR_KEY,id) : localStorage.removeItem(CUR_KEY); } catch(e){} }
+
+function subscribeJobs(){
+  setStatus("Connecting…");
+  const timer = setTimeout(() => setStatus("Can't reach the store yet","var(--warn)"), 10000);
+  db.collection("jobs").onSnapshot(snap => {
+    const o = {}; snap.docs.forEach(d => o[d.id] = Object.assign({id:d.id}, d.data()));
+    S.jobs = o;
+    if (!snap.metadata.fromCache){ clearTimeout(timer); setStatus("Synced","var(--good)"); }
+    const first = !jobsLoaded; jobsLoaded = true;
+    if (first || (cur && !S.jobs[cur])) pickJob(first ? readCur() : null); else render();
+  }, () => { clearTimeout(timer); setStatus("Sync stopped. Reload the page.","var(--bad)"); });
+}
+function defaultJobId(){
+  const js = Object.values(S.jobs);
+  const act = js.filter(j=>j.status!=="done").sort((a,b)=>(b.created||"").localeCompare(a.created||""));
+  return (act[0] || js.sort((a,b)=>(b.created||"").localeCompare(a.created||""))[0] || {}).id || null;
+}
+function pickJob(id){
+  if (mode==="local") syncLocalToState();
+  if (!id || !S.jobs[id]) id = defaultJobId();
+  unsubs.forEach(u => { try { u(); } catch(e){} }); unsubs = [];
+  cur = id; writeCur(id);
+  SUBS.forEach(s => { S[s] = {}; loaded[s] = false; });
+  resetCostForm(); resetHourForm(); resetPayForm(); resetTaskForm(); closeBudgetEdit(); jobFormDirty = false;
+  if (!cur){ showView(viewMode==="new" ? "new" : "welcome"); render(); return; }
+  if (mode === "db"){
+    SUBS.forEach(s => {
+      unsubs.push(db.collection(subPath(s)).onSnapshot(snap => {
+        const o = {}; snap.docs.forEach(d => o[d.id] = Object.assign({id:d.id}, d.data()));
+        S[s] = o; loaded[s] = true; render();
+      }, () => setStatus("Sync stopped. Reload the page.","var(--bad)")));
+    });
+  } else { syncLocalToState(); SUBS.forEach(s=>loaded[s]=true); }
+  if (viewMode !== "new") showView(tab);
+  render();
+}
+
+// ---------- derived numbers ----------
+function job(){ return (cur && S.jobs[cur]) || null; }
+function totals(){
+  const st = job() || {lines:[],budget:{}};
+  const contract = (st.lines||[]).filter(l=>l.on).reduce((a,l)=>a+(+l.amount||0),0);
+  const received = Object.values(S.payments).reduce((a,p)=>a+(+p.amount||0),0);
+  let net=0, iva=0, gross=0, paid=0, unpaid=0, stock=0, free=0, freeN=0; const byCat={};
+  Object.values(S.costs).forEach(c => { const p=costParts(c), src=srcOf(c);
+    if (src==="free"){ free+=p.gross; freeN++; return; }
+    net+=p.net; iva+=p.iva; gross+=p.gross; const k=catOf(c.category); byCat[k]=(byCat[k]||0)+p.gross;
+    if (src==="stock") stock+=p.gross; else if (c.paid===false) unpaid+=p.gross; else paid+=p.gross; });
+  const budget = {}; Object.entries(st.budget||{}).forEach(([k,v]) => { const kk=catOf(k); budget[kk]=(budget[kk]||0)+(+v||0); });
+  const budgetTotal = Object.values(budget).reduce((a,v)=>a+v,0);
+  let myH=0, helpH=0;
+  Object.values(S.hours).forEach(h => { if (h.who==="Helper") helpH+=(+h.hours||0); else myH+=(+h.hours||0); });
+  const tasks = Object.values(S.tasks); const done = tasks.filter(t=>t.done).length;
+  const margin = contract - gross;
+  return {contract, received, pending: contract-received, net, iva, gross, paid, unpaid, stock, free, freeN, byCat, budget, budgetTotal,
+    budgetLeft: budgetTotal-gross, plannedMargin: contract-budgetTotal, margin,
+    marginPct: contract ? margin/contract : 0, cash: received - paid, myH, helpH,
+    perHour: myH ? margin/myH : null, deposit: contract*(+st.depositPct||0)/100, depositPct:+st.depositPct||0, hourlyRate:+st.hourlyRate||0,
+    tasksTotal: tasks.length, tasksDone: done};
+}
+
+// ---------- views ----------
+let tab = "overview", viewMode = "tabs";
+try { tab = sessionStorage.getItem("jobtracker.tab") || "overview"; } catch(e){}
+function showView(name){
+  if (name === "new" || name === "welcome"){ viewMode = name; }
+  else { viewMode = "tabs"; tab = name; try { sessionStorage.setItem("jobtracker.tab", name); } catch(e){} }
+  const target = viewMode==="tabs" ? tab : viewMode;
+  document.querySelectorAll("main > section.view").forEach(s=>s.hidden = s.id !== "v-"+target);
+  $("tabs").hidden = viewMode !== "tabs";
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
+}
+function goTab(name){ if (!cur){ return; } showView(name); render(); window.scrollTo({top:0}); }
+$("tabs").addEventListener("click", e => { const b=e.target.closest("button[data-tab]"); if (b) goTab(b.dataset.tab); });
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-goto]"); if (g) goTab(g.dataset.goto);
+  if (e.target.closest("[data-newjob]")) openNewJob();
+});
+
+function renderJobSel(){
+  const js = Object.values(S.jobs).sort((a,b)=>(b.created||"").localeCompare(a.created||""));
+  const act = js.filter(j=>j.status!=="done"), fin = js.filter(j=>j.status==="done");
+  const opt = j => `<option value="${esc(j.id)}" ${j.id===cur?"selected":""}>${esc(j.client||"Client")} · ${esc(j.title||"Job")}</option>`;
+  let html = "";
+  if (!js.length) html = `<option value="">No jobs yet</option>`;
+  else html = (act.length?`<optgroup label="Active">${act.map(opt).join("")}</optgroup>`:"") + (fin.length?`<optgroup label="Finished">${fin.map(opt).join("")}</optgroup>`:"");
+  if ($("jobSel").dataset.html !== html){ $("jobSel").innerHTML = html; $("jobSel").dataset.html = html; }
+  if (cur) $("jobSel").value = cur;
+}
+$("jobSel").onchange = () => { const id = $("jobSel").value; if (id){ if (viewMode==="new") showView(tab); pickJob(id); window.scrollTo({top:0}); } };
+
+function render(){
+  renderJobSel();
+  const j = job();
+  if (!jobsLoaded){ $("jobTitle").textContent = "Job tracker"; $("jobSub").textContent = "Loading jobs…"; return; }
+  if (viewMode === "new"){ $("jobTitle").textContent = "New job"; $("jobSub").textContent = ""; setRing(0); return; }
+  if (!j){ $("jobTitle").textContent = "Job tracker"; $("jobSub").textContent = ""; setRing(0); if (viewMode!=="welcome") showView("welcome"); return; }
+  if (viewMode === "welcome") showView(tab);
+  const T = totals();
+  $("jobTitle").textContent = (j.client||"Client") + " · " + (j.title||"Job");
+  let when = "";
+  if (j.start){
+    const dleft = dayDiff(j.start, todayIso());
+    const range = j.end && j.end!==j.start ? `${fmtDate(j.start)} – ${fmtDate(j.end)}` : fmtDate(j.start);
+    when = `Work ${range} · ` + (j.status==="done" ? "finished" : dleft > 0 ? `${dleft} days to go` : (!j.end || dayDiff(j.end,todayIso())>=0) ? "working now" : "past end date");
+  } else when = j.status==="done" ? "Finished" : "No start date yet";
+  $("jobSub").textContent = when + " ·";
+  setRing(T.tasksTotal ? T.tasksDone/T.tasksTotal : 0);
+  if (tab==="overview") renderOverview(T);
+  if (tab==="tasks") renderTasks();
+  if (tab==="costs") renderCosts(T);
+  if (tab==="hours") renderHours(T);
+  if (tab==="payments") renderPayments(T);
+  if (tab==="job") renderJob(T);
+  if (tab==="survey") renderSurvey();
+}
+function setRing(pct){ const C = 2*Math.PI*19; $("ringArc").setAttribute("stroke-dasharray", (pct*C).toFixed(1)+" "+C.toFixed(1)); $("ringTxt").textContent = Math.round(pct*100)+"%"; }
+function isLoading(c){ return mode==="loading" || (mode==="db" && !loaded[c]); }
+function tile(label, value, sub, cls){ return `<div class="tile ${cls||""}"><span class="eyebrow">${label}</span><span class="v">${value}</span>${sub?`<span class="s">${sub}</span>`:""}</div>`; }
+
+// ---------- overview ----------
+function renderOverview(T){
+  const sign = v => v<0 ? "neg" : "pos";
+  $("kpis").innerHTML =
+    tile("Job price", money(T.contract), "what the client pays") +
+    tile("Received", money(T.received), `${money(T.pending)} still to come`) +
+    tile("Costs", money(T.gross), `${money(T.net)} net + ${money(T.iva)} IVA`) +
+    tile("Margin", `<span class="${sign(T.margin)}">${money(T.margin)}</span>`, `${num.format(r2(T.marginPct*100))}% of the price`, "hl") +
+    tile("Cash in hand", `<span class="${sign(T.cash)}">${money(T.cash)}</span>`, "received − paid costs") +
+    tile("Hours", num.format(r2(T.myH))+" h", `helper ${num.format(r2(T.helpH))} h`+(T.perHour!=null?` · ${money(T.perHour)}/h`:""));
+  const base = Math.max(T.contract, T.gross, 1);
+  const seg = (v,c) => v>0 ? `<i style="width:${(v/base*100).toFixed(2)}%;background:${c}"></i>` : "";
+  $("moneyBar").innerHTML = seg(T.paid,"var(--oak)") + seg(T.unpaid,"var(--warn)") + seg(T.stock,"var(--muted)") + seg(Math.max(T.margin,0),"var(--good)");
+  $("moneyLegend").innerHTML = `<span style="--c:var(--oak)">Costs paid ${money(T.paid)}</span><span style="--c:var(--warn)">Not paid yet ${money(T.unpaid)}</span>${T.stock?`<span style="--c:var(--muted)">From my stock ${money(T.stock)}</span>`:""}<span style="--c:var(--good)">Margin ${money(T.margin)}</span>`;
+  $("moneyNote").textContent = `Deposit ${num.format(T.depositPct)}% = ${money(T.deposit)}`;
+  $("moneyKv").innerHTML = `
+    <span class="k">Job price</span><span class="v">${money(T.contract)}</span>
+    <span class="k">Received from client</span><span class="v pos">${money(T.received)}</span>
+    <span class="k">Balance the client still owes</span><span class="v">${money(T.pending)}</span>
+    <span class="k">Purchases, gross (paid ${money(T.paid)})</span><span class="v neg">− ${money(T.gross)}</span>
+    ${T.stock?`<span class="k">of which from my stock (paid earlier)</span><span class="v muted">${money(T.stock)}</span>`:""}
+    <span class="k">IVA inside those purchases</span><span class="v muted">${money(T.iva)}</span>
+    <span class="k tot">Margin if everything is paid</span><span class="v tot ${sign(T.margin)}">${money(T.margin)}</span>`;
+  $("budgetSummary").innerHTML = budgetSummary(T);
+  const open = Object.values(S.tasks).filter(t=>!t.done).sort(taskSort);
+  const today = todayIso();
+  if (isLoading("tasks")) $("nextUp").innerHTML = `<div class="empty">Loading tasks…</div>`;
+  else if (!open.length) $("nextUp").innerHTML = `<div class="empty">${Object.keys(S.tasks).length ? "Every task is ticked. Well done." : "No tasks yet. Add your first one in Tasks."}</div>`;
+  else {
+    const overdue = open.filter(t=>t.due && t.due<today).length;
+    $("nextUp").innerHTML = (overdue?`<p class="note" style="margin:0 0 6px"><span class="chip bad">${overdue} overdue</span></p>`:"") + `<div class="list">${open.slice(0,5).map(t=>taskRow(t,true)).join("")}</div>`;
+  }
+  const j = job();
+  const bits = [j.address?`<span class="k">Address</span><span class="v" style="font-weight:500">${esc(j.address)}</span>`:"", j.contact?`<span class="k">Contact</span><span class="v" style="font-weight:500">${esc(j.contact)}</span>`:""].join("");
+  $("clientBox").innerHTML = (bits?`<div class="kv">${bits}</div>`:"") + (j.requirements?`<div class="req" style="margin-top:8px">${esc(j.requirements)}</div>`:`<div class="empty">No requirements written yet.</div>`);
+}
+
+// ---------- budget ----------
+function budgetState(spent, budget){ if (!budget) return spent>0 ? "over" : ""; const r = spent/budget; return r>1.0001 ? "over" : r>=0.85 ? "near" : ""; }
+function budgetSummary(T){
+  if (!T.budgetTotal) return `<div class="empty">No budget yet. Set your estimated costs in Costs → Edit budget.</div>`;
+  const pctUsed = T.gross/T.budgetTotal, stt = budgetState(T.gross, T.budgetTotal);
+  const msg = stt==="over" ? `<span class="neg">Over budget by ${money(-T.budgetLeft)}</span>` : stt==="near" ? `<span class="warn">Careful: only ${money(T.budgetLeft)} left</span>` : `<span class="pos">On track: ${money(T.budgetLeft)} left</span>`;
+  const overCats = CATS.filter(c => (T.budget[c]||0) > 0 && (T.byCat[c]||0) > T.budget[c]+0.005);
+  const noBud = CATS.filter(c => !(T.budget[c]>0) && (T.byCat[c]||0) > 0);
+  return `<div class="view" style="gap:8px">
+    <div class="bigline">${msg}</div>
+    <div class="bar ${stt}"><i style="width:${Math.min(100,pctUsed*100).toFixed(1)}%"></i></div>
+    <div class="kv">
+      <span class="k">Spent so far (incl. IVA)</span><span class="v">${money(T.gross)} · ${num.format(Math.round(pctUsed*100))}%</span>
+      <span class="k">Estimated cost (budget)</span><span class="v">${money(T.budgetTotal)}</span>
+      <span class="k">Margin if you stay on budget</span><span class="v pos">${money(T.plannedMargin)}</span>
+    </div>
+    ${overCats.length?`<div class="legend">${overCats.map(c=>`<span class="chip bad">${esc(c)}: over by ${money(T.byCat[c]-T.budget[c])}</span>`).join("")}</div>`:""}
+    ${noBud.length?`<div class="legend">${noBud.map(c=>`<span class="chip warn">${esc(c)}: ${money(T.byCat[c])} with no budget</span>`).join("")}</div>`:""}
+  </div>`;
+}
+function renderBudgetCard(T){
+  $("budgetTop").innerHTML = budgetSummary(T);
+  const rows = CATS.filter(c => (T.budget[c]||0) > 0 || (T.byCat[c]||0) > 0);
+  $("budgetRows").innerHTML = rows.map(c => {
+    const b = +T.budget[c]||0, sp = T.byCat[c]||0, stt = budgetState(sp,b), left = b - sp;
+    return `<div class="brow"><span>${esc(c)}</span><span class="r">${money(sp)} <span class="muted" style="font-weight:400">/ ${b?money(b):"no budget"}</span></span>
+      <div class="bar ${stt}"><i style="width:${b?Math.min(100,sp/b*100).toFixed(1):(sp?100:0)}%"></i></div>
+      <span class="sub ${stt==="over"?"neg":""}">${b ? (left>=0?`${money(left)} left`:`over by ${money(-left)}`) : "spent without a budget line"}</span></div>`;
+  }).join("");
+}
+function budgetInputsHtml(b, prefix){
+  return CATS.map((c,i)=>`<div class="ln" style="grid-template-columns:1fr 130px"><span>${esc(c)}</span><input type="text" class="amtin" inputmode="decimal" data-cat="${esc(c)}" id="${prefix}${i}" value="${b[c]?esc(numIn.format(b[c])):""}" placeholder="0,00" aria-label="Budget for ${esc(c)}"></div>`).join("");
+}
+function readBudgetInputs(container){ const b = {}; container.querySelectorAll("input[data-cat]").forEach(inp => { const v=parseNum(inp.value); if (!isNaN(v) && v>0) b[inp.dataset.cat]=r2(v); }); return b; }
+function openBudgetEdit(){ const T = totals(); $("budgetInputs").innerHTML = budgetInputsHtml(T.budget, "bud"); $("budgetEdit").hidden=false; $("budgetRows").hidden=true; $("bEdit").hidden=true; }
+function closeBudgetEdit(){ $("budgetEdit").hidden=true; $("budgetRows").hidden=false; $("bEdit").hidden=false; }
+$("bEdit").onclick = openBudgetEdit;
+$("bCancel").onclick = closeBudgetEdit;
+$("bSave").onclick = async () => { const j = job(); if (!j) return; const d = jobData(j); d.budget = readBudgetInputs($("budgetInputs")); try { await put("jobs", cur, d); closeBudgetEdit(); toast("Budget saved"); } catch(e){} };
+function jobData(j){ const d = clone(j); delete d.id; return d; }
+
+// ---------- tasks ----------
+function taskSort(a,b){ return (a.due||"9999").localeCompare(b.due||"9999") || (a.order||0)-(b.order||0); }
+function dueChip(t){
+  if (!t.due) return "";
+  const d = dayDiff(t.due, todayIso());
+  if (t.done) return `<span>${fmtDate(t.due)}</span>`;
+  if (d < 0) return `<span class="chip bad">${fmtDate(t.due)} · ${-d}d late</span>`;
+  if (d === 0) return `<span class="chip warn">Today</span>`;
+  if (d <= 2) return `<span class="chip warn">${fmtDate(t.due)}</span>`;
+  return `<span>${fmtDate(t.due)}</span>`;
+}
+function taskRow(t, compact){
+  return `<div class="task ${t.done?"done":""}" data-id="${esc(t.id)}">
+    <input type="checkbox" ${t.done?"checked":""} aria-label="Done: ${esc(t.title)}" data-act="toggle">
+    <div class="main"><div class="t">${esc(t.title)}</div>
+      <div class="m">${dueChip(t)}${t.key?'<span class="chip key">Can\'t slip</span>':""}${compact?`<span>${esc(t.group||"")}</span>`:""}${t.done&&t.doneAt?`<span class="chip good">done ${fmtDate(t.doneAt)}</span>`:""}</div>
+    </div>
+    ${compact?"":`<button class="icon" data-act="edit" aria-label="Edit task">Edit</button>`}
+  </div>`;
+}
+function renderTasks(){
+  const all = Object.values(S.tasks), showDone = $("showDone").checked;
+  $("taskCount").textContent = `Tasks · ${all.filter(t=>t.done).length} of ${all.length} done`;
+  if (isLoading("tasks")) { $("taskGroups").innerHTML = `<div class="empty">Loading tasks…</div>`; return; }
+  if (!all.length) { $("taskGroups").innerHTML = `<div class="empty">No tasks yet. Add one below.</div>`; return; }
+  const groups = [...GROUPS, ...new Set(all.map(t=>t.group||"Other").filter(g=>!GROUPS.includes(g)))];
+  $("taskGroups").innerHTML = groups.map(g => {
+    const ts = all.filter(t=>(t.group||"Other")===g).sort(taskSort); if (!ts.length) return "";
+    const d = ts.filter(t=>t.done).length, shown = showDone ? ts : ts.filter(t=>!t.done);
+    return `<div class="group"><div class="ghead"><h3>${esc(g)}</h3><span class="note">${d}/${ts.length}</span><div class="bar"><i style="width:${(d/ts.length*100).toFixed(0)}%"></i></div></div>
+      <div class="list">${shown.map(t=>taskRow(t,false)).join("") || `<p class="note" style="margin:6px 0">All done here.</p>`}</div></div>`;
+  }).join("");
+}
+$("showDone").onchange = render;
+document.addEventListener("click", async e => {
+  const act = e.target.dataset && e.target.dataset.act; if (!act) return;
+  const row = e.target.closest(".task"); if (!row) return;
+  const t = S.tasks[row.dataset.id]; if (!t) return;
+  if (act === "toggle"){
+    const n = Object.assign({}, t); delete n.id; n.done = e.target.checked; n.doneAt = n.done ? todayIso() : null;
+    try { await put(subPath("tasks"), t.id, n); } catch(err){ e.target.checked = !e.target.checked; }
+  }
+  if (act === "edit") editTask(t);
+});
+let editingTask = null;
+$("tGroup").innerHTML = GROUPS.map(g=>`<option>${esc(g)}</option>`).join("");
+function editTask(t){
+  editingTask = t.id; $("tTitle").value = t.title; $("tDue").value = t.due||""; $("tGroup").value = GROUPS.includes(t.group)?t.group:GROUPS[0]; $("tKey").checked = !!t.key;
+  $("taskFormTitle").textContent = "Edit task"; $("tSave").textContent = "Save task"; $("tCancel").hidden=false; $("tDel").hidden=false;
+  $("taskForm").scrollIntoView({behavior:"smooth",block:"center"}); $("tTitle").focus();
+}
+function resetTaskForm(){ editingTask=null; $("tTitle").value=""; $("tDue").value=""; $("tKey").checked=false; $("taskFormTitle").textContent="Add a task"; $("tSave").textContent="Add task"; $("tCancel").hidden=true; $("tDel").hidden=true; disarm($("tDel")); }
+$("tCancel").onclick = resetTaskForm;
+$("tSave").onclick = async () => {
+  const title = $("tTitle").value.trim(); if (!title){ toast("Write the task first."); return; }
+  const old = editingTask ? S.tasks[editingTask] : null, id = editingTask || newId("t");
+  const data = {title, due:$("tDue").value||null, group:$("tGroup").value, order: old?old.order||0:Date.now()%100000, done: old?!!old.done:false, doneAt: old?old.doneAt||null:null, key: $("tKey").checked};
+  try { await put(subPath("tasks"), id, data); toast(old?"Task saved":"Task added"); resetTaskForm(); } catch(e){}
+};
+
+// ---------- costs ----------
+$("cCat").innerHTML = CATS.map(c=>`<option>${esc(c)}</option>`).join("");
+$("cFilter").innerHTML += CATS.map(c=>`<option>${esc(c)}</option>`).join("");
+let cMode = "net", editingCost = null;
+function setCMode(v){ cMode = v; [...$("cMode").children].forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.v===v))); costPreview(); }
+$("cMode").addEventListener("click", e => { const v = e.target.dataset.v; if (v) setCMode(v); });
+function applySource(){
+  const src = $("cSrc").value;
+  $("cPaidWrap").hidden = src !== "bought";
+  $("cAmtLbl").textContent = src==="free" ? "Value € (for reference)" : src==="stock" ? "What it cost you €" : "Amount €";
+  costPreview();
+}
+$("cSrc").addEventListener("change", applySource);
+function costPreview(){
+  const a = parseNum($("cAmt").value), p = costParts({amount:isNaN(a)?0:a, entered:cMode, iva:+$("cIva").value}), free = $("cSrc").value==="free";
+  $("cPreview").innerHTML = `<div>Net<b>${money(p.net)}</b></div><div>IVA ${$("cIva").value}%<b>${money(p.iva)}</b></div><div>${free?"Charged to job":"Gross"}<b>${free?money(0):money(p.gross)}</b></div>`;
+}
+["cAmt","cIva"].forEach(id => $(id).addEventListener("input", costPreview));
+function resetCostForm(){
+  editingCost=null; ["cDesc","cSupp","cAmt","cArea"].forEach(i=>$(i).value=""); $("cDate").value=todayIso(); $("cPaid").value="paid"; $("cSrc").value="bought";
+  $("cFormTitle").textContent="Add a purchase"; $("cSave").textContent="Add purchase"; $("cCancel").hidden=true; $("cDel").hidden=true; disarm($("cDel")); applySource();
+}
+function editCost(c){
+  editingCost=c.id; $("cDesc").value=c.desc||""; $("cSupp").value=c.supplier||""; $("cAmt").value=numIn.format(+c.amount||0); $("cArea").value=c.area||"";
+  $("cIva").value=String(c.iva??21); $("cCat").value=catOf(c.category); $("cDate").value=c.date||todayIso(); $("cPaid").value=c.paid===false?"unpaid":"paid"; $("cSrc").value=srcOf(c);
+  setCMode(c.entered==="gross"?"gross":"net");
+  $("cFormTitle").textContent="Edit purchase"; $("cSave").textContent="Save purchase"; $("cCancel").hidden=false; $("cDel").hidden=false;
+  applySource(); goTab("costs"); $("costForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("cCancel").onclick = resetCostForm;
+$("cSave").onclick = async () => {
+  const a = parseNum($("cAmt").value), desc = $("cDesc").value.trim();
+  if (!desc || isNaN(a)) { toast("Add what you bought and the amount."); return; }
+  const id = editingCost || newId("c"), src = $("cSrc").value;
+  const data = {desc, supplier:$("cSupp").value.trim(), amount:r2(a), entered:cMode, iva:+$("cIva").value, category:$("cCat").value, area:$("cArea").value.trim(), date:$("cDate").value||todayIso(), source:src, paid: src!=="bought" ? true : $("cPaid").value==="paid"};
+  try { await put(subPath("costs"), id, data); toast(editingCost?"Purchase saved":"Purchase added"); resetCostForm(); } catch(e){}
+};
+$("cFilter").onchange = render;
+function renderCosts(T){
+  $("suppliers").innerHTML = [...new Set([...SUPPLIERS, ...Object.values(S.costs).map(c=>c.supplier).filter(Boolean)])].map(s=>`<option>${esc(s)}</option>`).join("");
+  $("costTiles").innerHTML = tile("Net", money(T.net), "before IVA") + tile("IVA paid", money(T.iva), "not recoverable without invoice") + tile("Charged to job", money(T.gross), `incl. IVA · ${money(T.unpaid)} not paid yet`, "hl");
+  const notes = []; if (T.stock) notes.push(`Includes ${money(T.stock)} taken from your stock.`); if (T.freeN) notes.push(`${T.freeN} free item${T.freeN>1?"s":""} worth ${money(T.free)} listed, not charged.`);
+  $("costNote").hidden = !notes.length; $("costNote").textContent = notes.join(" ");
+  renderBudgetCard(T);
+  if (isLoading("costs")) { $("costList").innerHTML = `<div class="empty">Loading purchases…</div>`; return; }
+  const f = $("cFilter").value;
+  const cs = Object.values(S.costs).filter(c=>!f||catOf(c.category)===f).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  if (!cs.length) { $("costList").innerHTML = `<div class="empty">${f?"Nothing in this category yet.":"No purchases yet. Type the price as it appears on the ticket and pick Net or Gross."}</div>`; return; }
+  $("costList").innerHTML = `<div class="list">${cs.map(c=>{ const p=costParts(c), src=srcOf(c); return `<div class="item clickable" data-cost="${esc(c.id)}">
+      <div class="main"><div class="t">${esc(c.desc)}</div><div class="m"><span>${fmtDate(c.date)}</span>${c.supplier?`<span>${esc(c.supplier)}</span>`:""}<span>${esc(catOf(c.category))}</span>${c.area?`<span>${esc(c.area)}</span>`:""}${src==="stock"?'<span class="chip key">from my stock</span>':""}${src==="free"?'<span class="chip good">free</span>':""}${src==="bought"&&c.paid===false?'<span class="chip warn">not paid</span>':""}</div></div>
+      <div class="amt">${src==="free"?`${money(0)}<small>worth ${money(p.gross)}</small>`:`${money(p.gross)}<small>${money(p.net)} net · IVA ${+c.iva||0}%${c.entered==="gross"?" · entered gross":""}</small>`}</div></div>`; }).join("")}</div>`;
+}
+$("costList").addEventListener("click", e => { const r = e.target.closest("[data-cost]"); if (r && S.costs[r.dataset.cost]) editCost(S.costs[r.dataset.cost]); });
+
+// ---------- hours ----------
+let editingHour = null;
+function resetHourForm(){ editingHour=null; $("hHrs").value=""; $("hNote").value=""; $("hDate").value=todayIso(); $("hFormTitle").textContent="Log hours"; $("hSave").textContent="Log hours"; $("hCancel").hidden=true; $("hDel").hidden=true; disarm($("hDel")); }
+function editHour(h){
+  editingHour=h.id; $("hDate").value=h.date||todayIso(); $("hHrs").value=numIn.format(+h.hours||0); $("hWho").value=h.who||"Me"; $("hAct").value=h.activity||"Other"; $("hNote").value=h.note||"";
+  $("hFormTitle").textContent="Edit hours"; $("hSave").textContent="Save"; $("hCancel").hidden=false; $("hDel").hidden=false; $("hourForm").scrollIntoView({behavior:"smooth",block:"center"});
+}
+$("hCancel").onclick = resetHourForm;
+$("hSave").onclick = async () => {
+  const h = parseHours($("hHrs").value); if (isNaN(h) || h<=0){ toast("Enter hours, e.g. 2,5 or 2:30."); return; }
+  const id = editingHour || newId("h");
+  try { await put(subPath("hours"), id, {date:$("hDate").value||todayIso(), hours:r2(h), who:$("hWho").value, activity:$("hAct").value, note:$("hNote").value.trim()}); toast(editingHour?"Saved":"Hours logged"); resetHourForm(); } catch(e){}
+};
+function renderHours(T){
+  $("hourTiles").innerHTML = tile("My hours", num.format(r2(T.myH))+" h", T.hourlyRate?`worth ${money(T.myH*T.hourlyRate)} at ${money(T.hourlyRate)}/h`:"") +
+    tile("Helper hours", num.format(r2(T.helpH))+" h", "pay goes in Costs → Helper") +
+    tile("Margin per hour", T.perHour!=null?money(T.perHour):"–", "margin ÷ my hours", "hl");
+  tickTimer();
+  if (isLoading("hours")) { $("hourList").innerHTML = `<div class="empty">Loading…</div>`; return; }
+  const hs = Object.values(S.hours).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  if (!hs.length) { $("hourList").innerHTML = `<div class="empty">No hours logged yet. Use the timer or type the hours above.</div>`; return; }
+  const byDay = {}; hs.forEach(h => { (byDay[h.date] = byDay[h.date]||[]).push(h); });
+  $("hourList").innerHTML = Object.entries(byDay).map(([d,list]) => {
+    const sum = list.reduce((a,h)=>a+(+h.hours||0),0);
+    return `<div class="group"><div class="ghead"><h3>${fmtDate(d)}</h3><span class="note">${num.format(r2(sum))} h</span></div><div class="list">${list.map(h=>`
+      <div class="item clickable" data-hour="${esc(h.id)}"><div class="main"><div class="t">${esc(h.activity||"Work")}</div><div class="m"><span>${esc(h.who)}</span>${h.note?`<span>${esc(h.note)}</span>`:""}</div></div><div class="amt">${num.format(+h.hours||0)} h</div></div>`).join("")}</div></div>`;
+  }).join("");
+}
+$("hourList").addEventListener("click", e => { const r = e.target.closest("[data-hour]"); if (r && S.hours[r.dataset.hour]) editHour(S.hours[r.dataset.hour]); });
+function getTimer(){ try { return JSON.parse(localStorage.getItem(TIMER_KEY)||"null"); } catch(e){ return null; } }
+function setTimer(v){ try { v ? localStorage.setItem(TIMER_KEY, JSON.stringify(v)) : localStorage.removeItem(TIMER_KEY); } catch(e){} }
+let memTimer = null;
+function timerState(){ return getTimer() || memTimer; }
+function tickTimer(){
+  const t = timerState();
+  if (!t){ $("tmClock").textContent="0:00"; $("tmBtn").textContent="Start timer"; $("tmDiscard").hidden=true; $("tmInfo").textContent="Start it when you begin work; stopping logs the time to this job."; return; }
+  const mins = Math.floor((Date.now()-t.start)/60000), tj = S.jobs[t.job];
+  $("tmClock").textContent = Math.floor(mins/60)+":"+pad(mins%60);
+  $("tmBtn").textContent = "Stop and log"; $("tmDiscard").hidden=false;
+  $("tmInfo").textContent = `Started ${new Date(t.start).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})} · ${t.activity}` + (t.job!==cur && tj ? ` · for ${tj.client}` : "");
+}
+$("tmBtn").onclick = async () => {
+  const t = timerState();
+  if (!t){ const v={start:Date.now(), activity:$("hAct").value, who:$("hWho").value, job:cur}; memTimer=v; setTimer(v); tickTimer(); return; }
+  const hrs = Math.max(0.25, Math.round((Date.now()-t.start)/900000)/4), jid = t.job && S.jobs[t.job] ? t.job : cur;
+  try { await put(subPath("hours", jid), newId("h"), {date:isoOf(new Date(t.start)), hours:hrs, who:t.who||"Me", activity:t.activity||"Other", note:"timer"}); memTimer=null; setTimer(null); tickTimer(); toast(`Logged ${num.format(hrs)} h`); } catch(e){}
+};
+$("tmDiscard").onclick = () => { memTimer=null; setTimer(null); tickTimer(); toast("Timer discarded"); };
+setInterval(tickTimer, 20000);
+
+// ---------- payments ----------
+let editingPay = null;
+function resetPayForm(){ editingPay=null; $("pAmt").value=""; $("pNote").value=""; $("pDate").value=todayIso(); $("pFormTitle").textContent="Money in from the client"; $("pSave").textContent="Add payment"; $("pCancel").hidden=true; $("pDel").hidden=true; disarm($("pDel")); }
+function editPay(p){
+  editingPay=p.id; $("pAmt").value=numIn.format(+p.amount||0); $("pDate").value=p.date||todayIso(); $("pNote").value=p.note||""; $("pHow").value=p.method||"Cash";
+  $("pFormTitle").textContent="Edit payment"; $("pSave").textContent="Save"; $("pCancel").hidden=false; $("pDel").hidden=false; $("payForm").scrollIntoView({behavior:"smooth",block:"center"});
+}
+$("pCancel").onclick = resetPayForm;
+$("pDeposit").onclick = () => { const T=totals(); $("pAmt").value=numIn.format(r2(T.deposit)); $("pNote").value=`Deposit ${num.format(T.depositPct)}%`; if(!$("pDate").value) $("pDate").value=todayIso(); };
+$("pSave").onclick = async () => {
+  const a = parseNum($("pAmt").value); if (isNaN(a) || a===0){ toast("Enter the amount received."); return; }
+  const id = editingPay || newId("p");
+  try { await put(subPath("payments"), id, {amount:r2(a), date:$("pDate").value||todayIso(), note:$("pNote").value.trim()||"Payment", method:$("pHow").value}); toast(editingPay?"Saved":"Payment added"); resetPayForm(); } catch(e){}
+};
+function renderPayments(T){
+  $("pDeposit").textContent = `Fill in ${num.format(T.depositPct)}% deposit`;
+  $("payTiles").innerHTML = tile("Received", money(T.received), `of ${money(T.contract)}`) + tile("Client still owes", money(T.pending), T.received<T.deposit-0.005?`deposit due: ${money(T.deposit)}`:"") + tile("Cash in hand", `<span class="${T.cash<0?"neg":"pos"}">${money(T.cash)}</span>`, "received − paid costs", "hl");
+  if (isLoading("payments") || isLoading("costs")) { $("flowList").innerHTML = `<div class="empty">Loading…</div>`; return; }
+  const rows = [
+    ...Object.values(S.payments).map(p=>({kind:"in", id:p.id, date:p.date, title:p.note||"Payment", meta:p.method||"", amt:+p.amount||0})),
+    ...Object.values(S.costs).filter(c=>c.paid!==false && srcOf(c)==="bought").map(c=>({kind:"out", id:c.id, date:c.date, title:c.desc, meta:c.supplier||catOf(c.category), amt:-costParts(c).gross}))
+  ].sort((a,b)=>(b.date||"").localeCompare(a.date||"") || (a.kind==="in"?-1:1));
+  if (!rows.length) { $("flowList").innerHTML = `<div class="empty">Nothing yet. The ${num.format(T.depositPct)}% deposit is ${money(T.deposit)}; tap “Fill in deposit” when it arrives.</div>`; return; }
+  let bal = 0; const balMap = new Map(); [...rows].reverse().forEach(r=>{ bal+=r.amt; balMap.set(r, bal); });
+  $("flowList").innerHTML = `<div class="list">${rows.map(r=>`
+    <div class="item clickable" data-flow="${r.kind}:${esc(r.id)}"><div class="main"><div class="t">${r.kind==="in"?'<span class="chip good">IN</span> ':'<span class="chip">OUT</span> '}${esc(r.title)}</div><div class="m"><span>${fmtDate(r.date)}</span>${r.meta?`<span>${esc(r.meta)}</span>`:""}</div></div>
+    <div class="amt ${r.amt<0?"neg":"pos"}">${r.amt<0?"− ":"+ "}${money(Math.abs(r.amt))}<small>balance ${money(balMap.get(r))}</small></div></div>`).join("")}</div>`;
+}
+$("flowList").addEventListener("click", e => {
+  const r = e.target.closest("[data-flow]"); if (!r) return;
+  const [k,id] = r.dataset.flow.split(":");
+  if (k==="in" && S.payments[id]) editPay(S.payments[id]);
+  if (k==="out" && S.costs[id]) editCost(S.costs[id]);
+});
+
+// ---------- job details ----------
+let jobFormDirty = false, priceDirty = false;
+["jClient","jTitle","jAddr","jContact","jStart","jEnd","jReq"].forEach(id => $(id).addEventListener("input", ()=>{ jobFormDirty = true; }));
+function renderJob(T){
+  const j = job();
+  if (!jobFormDirty){
+    $("jClient").value=j.client||""; $("jTitle").value=j.title||""; $("jAddr").value=j.address||""; $("jContact").value=j.contact||"";
+    $("jStart").value=j.start||""; $("jEnd").value=j.end||""; $("jReq").value=j.requirements||"";
+  }
+  if (!(priceDirty && $("priceCard").contains(document.activeElement))){
+    $("priceLines").innerHTML = (j.lines||[]).map((l,i)=>`
+      <div class="ln" data-i="${i}">
+        <input type="checkbox" ${l.on?"checked":""} aria-label="Include ${esc(l.label)}" data-k="on">
+        <input type="text" value="${esc(l.label)}" data-k="label" aria-label="Line name">
+        <input type="text" class="amtin" inputmode="decimal" value="${esc(numIn.format(+l.amount||0))}" data-k="amount" aria-label="Amount">
+        <button class="icon" data-k="rm" title="Remove line" aria-label="Remove line">✕</button>
+      </div>`).join("") || `<div class="empty">No price lines yet.</div>`;
+  }
+  $("priceTotal").textContent = money(T.contract);
+  if (document.activeElement !== $("depPct")) $("depPct").value = numIn.format(T.depositPct);
+  if (document.activeElement !== $("rate")) $("rate").value = numIn.format(T.hourlyRate);
+  $("jStatus").textContent = j.status==="done" ? "Reopen job" : "Mark job as finished";
+  $("saveWhere").textContent = mode==="db" ? "Your data is saved online with this tracker and syncs between your devices. A backup file is an extra copy you keep yourself." : "Your jobs are kept on this iPad. Sync to Google Drive keeps a copy in your Drive.";
+}
+$("jSave").onclick = async () => {
+  const j = job(); if (!j) return; const d = jobData(j);
+  if (!$("jClient").value.trim() || !$("jTitle").value.trim()){ toast("Client name and job title are needed."); return; }
+  Object.assign(d, {client:$("jClient").value.trim(), title:$("jTitle").value.trim(), address:$("jAddr").value.trim(), contact:$("jContact").value.trim(), start:$("jStart").value||null, end:$("jEnd").value||null, requirements:$("jReq").value.trim()});
+  try { await put("jobs", cur, d); jobFormDirty = false; toast("Details saved"); } catch(e){}
+};
+function collectPrice(){
+  const j = job(), d = jobData(j);
+  d.lines = [...$("priceLines").querySelectorAll(".ln")].map(row=>{
+    const old = (j.lines||[])[+row.dataset.i]||{}; const a = parseNum(row.querySelector('[data-k="amount"]').value);
+    return {id:old.id||newId("l"), label: row.querySelector('[data-k="label"]').value.trim()||"Line", amount: isNaN(a)?0:r2(a), on: row.querySelector('[data-k="on"]').checked};
+  });
+  const dp = parseNum($("depPct").value), hr = parseNum($("rate").value);
+  d.depositPct = isNaN(dp)?40:dp; d.hourlyRate = isNaN(hr)?0:hr;
+  return d;
+}
+async function savePrice(msg){ priceDirty=false; if (!job()) return; try { await put("jobs", cur, collectPrice()); if (msg) toast(msg); } catch(e){} }
+$("priceLines").addEventListener("input", ()=>{ priceDirty=true; });
+$("priceLines").addEventListener("change", e => { if (e.target.dataset.k) savePrice("Price updated"); });
+$("priceLines").addEventListener("click", e => { if (e.target.dataset.k === "rm"){ e.target.closest(".ln").remove(); savePrice("Line removed"); } });
+$("saveSettings").onclick = () => savePrice("Saved");
+$("plAdd").onclick = async () => {
+  const label = $("plLabel").value.trim(), a = parseNum($("plAmt").value);
+  if (!label || isNaN(a)) { toast("Give the line a name and an amount."); return; }
+  const d = collectPrice(); d.lines.push({id:newId("l"),label,amount:r2(a),on:true});
+  priceDirty=false; try { await put("jobs", cur, d); $("plLabel").value=""; $("plAmt").value=""; toast("Line added"); } catch(e){}
+};
+$("jStatus").onclick = async () => { const j = job(); if (!j) return; const d = jobData(j); d.status = j.status==="done" ? "active" : "done"; try { await put("jobs", cur, d); toast(d.status==="done"?"Job marked as finished":"Job reopened"); } catch(e){} };
+
+// ---------- backup / import ----------
+function snapshotJob(){
+  const strip = o => Object.values(o).map(x => Object.assign({}, x));
+  return {app:"job-tracker", version:1, exportedAt:new Date().toISOString(), job:jobData(job()), tasks:strip(S.tasks), costs:strip(S.costs), hours:strip(S.hours), payments:strip(S.payments), photos:strip(S.photos), layouts:strip(S.layouts)};
+}
+async function offerFile(filename, text, type){
+  let dl = null;
+  try { if (window.claude && window.claude.use) dl = await window.claude.use("downloads"); } catch(e){}
+  if (dl){ try { await dl.save({filename, data:new Blob([text],{type})}); toast("Saved"); return; } catch(e){ if (e && e.code==="declined") return; } }
+  try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text],{type})); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 4000); toast("Saved to Files › Downloads"); return; } catch(e){}
+  $("expText").hidden=false; $("expText").value=text; $("expText").select(); toast("Copy the text below and keep it somewhere safe.");
+}
+const slug = s => String(s||"job").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40) || "job";
+$("expJson").onclick = () => offerFile(`${slug(job().client)}-backup-${todayIso()}.json`, JSON.stringify(snapshotJob(),null,1), "application/json");
+$("expCsv").onclick = () => {
+  const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
+  const lines = [["Date","What","Supplier","Category","Part","Source","Net","IVA %","IVA","Gross","Charged to job","Entered as","Paid"].join(";")];
+  Object.values(S.costs).sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(c=>{ const p=costParts(c), src=srcOf(c);
+    lines.push([c.date,q(c.desc),q(c.supplier),q(catOf(c.category)),q(c.area),SRC_LABEL[src],numIn.format(r2(p.net)),c.iva,numIn.format(r2(p.iva)),numIn.format(r2(p.gross)),numIn.format(src==="free"?0:r2(p.gross)),c.entered,src!=="bought"?"-":(c.paid===false?"no":"yes")].join(";")); });
+  offerFile(`${slug(job().client)}-purchases-${todayIso()}.csv`, "﻿"+lines.join("\n"), "text/csv");
+};
+$("expCopy").onclick = () => {
+  const text = JSON.stringify(snapshotJob());
+  $("expText").hidden=false; $("expText").value=text;
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(()=>toast("Backup copied"), ()=>{ $("expText").select(); toast("Select the text and copy it."); });
+  else { $("expText").select(); toast("Select the text and copy it."); }
+};
+$("impFile").onchange = () => { const f=$("impFile").files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ $("impText").value=String(rd.result||""); toast("Backup loaded. Tap “Add as a new job”."); }; rd.readAsText(f); };
+async function createJob(jobDoc, sets, onProgress){
+  const jid = newId("j");
+  await put("jobs", jid, jobDoc);
+  let n = 0, total = SUBS.reduce((a,s)=>a+(sets[s]||[]).length,0);
+  for (const s of SUBS){ for (const row of (sets[s]||[])){ const d = Object.assign({}, row); const id = d.id || newId(s[0]); delete d.id; await put(subPath(s, jid), id, d); n++; if (onProgress) onProgress(n,total); } }
+  return jid;
+}
+$("impBtn").onclick = async () => {
+  let data; try { data = JSON.parse($("impText").value); } catch(e){ toast("That text is not a valid backup."); return; }
+  let jobDoc;
+  if (data && data.app === "job-tracker" && data.job) jobDoc = Object.assign({}, data.job);
+  else if (data && data.app === "antonillo-tracker"){
+    const st = data.settings||{};
+    jobDoc = {client:"Antonio", title:"Wardrobes and vestidor", address:"", contact:"", requirements:"Imported from the Antonillo tracker.", start:"2026-12-14", end:"2026-12-21", depositPct:st.depositPct??40, hourlyRate:st.hourlyRate??28, lines:st.lines||[], budget:st.budget||{}};
+    (data.costs||[]).forEach(c => { if (c.unit && c.unit!=="all") c.area = "Unit "+c.unit; delete c.unit; c.category = catOf(c.category); });
+  } else { toast("That is not a job tracker backup."); return; }
+  jobDoc.status = jobDoc.status || "active"; jobDoc.created = new Date().toISOString();
+  $("impBtn").disabled = true;
+  try { const jid = await createJob(jobDoc, data, (n,t)=>{ $("impBtn").textContent = `Adding… ${n}/${t}`; }); $("impText").value=""; toast("Job added"); pickJob(jid); }
+  catch(e){ toast("Import stopped part-way: "+writeError(e)); }
+  finally { $("impBtn").disabled = false; $("impBtn").textContent = "Add as a new job"; }
+};
+armDelete($("jDelete"), async () => {
+  const jid = cur; if (!jid) return;
+  try {
+    for (const s of SUBS){ for (const id of await listIds(subPath(s, jid))) await del(subPath(s, jid), id); }
+    if (mode!=="db") SUBS.forEach(s => delete L[subPath(s, jid)]);
+    await del("jobs", jid); writeCur(null); toast("Job deleted"); pickJob(null);
+  } catch(e){ toast("Delete stopped part-way: "+writeError(e)); }
+}, "Tap again to delete the whole job");
+armDelete($("tDel"), async () => { if (editingTask){ await del(subPath("tasks"), editingTask); toast("Task deleted"); resetTaskForm(); } });
+armDelete($("cDel"), async () => { if (editingCost){ await del(subPath("costs"), editingCost); toast("Purchase deleted"); resetCostForm(); } });
+armDelete($("hDel"), async () => { if (editingHour){ await del(subPath("hours"), editingHour); toast("Entry deleted"); resetHourForm(); } });
+armDelete($("pDel"), async () => { if (editingPay){ await del(subPath("payments"), editingPay); toast("Payment deleted"); resetPayForm(); } });
+
+// ---------- new job ----------
+let nLines = [], nTasks = [];
+function openNewJob(){
+  ["nClient","nTitle","nAddr","nContact","nStart","nEnd","nReq","nPaste"].forEach(id=>$(id).value="");
+  $("nFile").value=""; $("nDep").value="40"; $("nRate").value = numIn.format((job()&&job().hourlyRate)||28);
+  nLines = [{label:"", amount:""}]; nTasks = [];
+  $("nBudget").innerHTML = budgetInputsHtml({}, "nb"); updNewBudget();
+  drawNLines(); drawNTasks(); setAi(""); $("nCreateMsg").textContent="";
+  showView("new"); render(); window.scrollTo({top:0});
+}
+$("newJobBtn").onclick = openNewJob;
+$("nCancel").onclick = () => { if (cur) showView(tab); else showView("welcome"); render(); };
+function drawNLines(){
+  $("nLines").innerHTML = nLines.map((l,i)=>`<div class="ln" style="grid-template-columns:1fr 120px auto" data-i="${i}">
+    <input type="text" data-k="label" value="${esc(l.label)}" placeholder="e.g. Fitted wardrobe 180 cm" aria-label="Line name">
+    <input type="text" class="amtin" data-k="amount" inputmode="decimal" value="${esc(l.amount===""?"":numIn.format(+l.amount||0))}" placeholder="0,00" aria-label="Amount">
+    <button class="icon" data-k="rm" aria-label="Remove line">✕</button></div>`).join("");
+  updNewTotal();
+}
+function readNLines(){ nLines = [...$("nLines").querySelectorAll(".ln")].map(r=>{ const a=parseNum(r.querySelector('[data-k="amount"]').value); return {label:r.querySelector('[data-k="label"]').value, amount:isNaN(a)?"":a}; }); }
+function updNewTotal(){ readNLines(); $("nLinesTotal").textContent = "Total " + money(nLines.reduce((a,l)=>a+(+l.amount||0),0)); }
+$("nLines").addEventListener("input", updNewTotal);
+$("nLines").addEventListener("click", e => { if (e.target.dataset.k==="rm"){ readNLines(); nLines.splice(+e.target.closest(".ln").dataset.i,1); drawNLines(); } });
+$("nAddLine").onclick = () => { readNLines(); nLines.push({label:"",amount:""}); drawNLines(); };
+function updNewBudget(){ const b = readBudgetInputs($("nBudget")); $("nBudgetTotal").textContent = money(Object.values(b).reduce((a,v)=>a+v,0)); }
+$("nBudget").addEventListener("input", updNewBudget);
+function drawNTasks(){
+  $("nTasks").innerHTML = nTasks.length ? nTasks.map((t,i)=>`<div class="ptask" data-i="${i}">
+    <input type="text" data-k="title" value="${esc(t.title)}" aria-label="Task">
+    <input type="date" data-k="due" value="${esc(t.due||"")}" aria-label="Due date">
+    <button class="icon" data-k="rm" aria-label="Remove task">✕</button>
+    <select data-k="group" class="g" aria-label="Phase">${GROUPS.map(g=>`<option ${g===t.group?"selected":""}>${esc(g)}</option>`).join("")}</select></div>`).join("")
+    : `<div class="empty">No tasks yet. Tap “Standard checklist”, let Claude suggest them from a document, or add your own.</div>`;
+}
+function readNTasks(){ nTasks = [...$("nTasks").querySelectorAll(".ptask")].map(r=>{ const i=+r.dataset.i; return Object.assign({}, nTasks[i], {title:r.querySelector('[data-k="title"]').value, due:r.querySelector('[data-k="due"]').value||null, group:r.querySelector('[data-k="group"]').value}); }); }
+$("nTasks").addEventListener("click", e => { if (e.target.dataset.k==="rm"){ readNTasks(); nTasks.splice(+e.target.closest(".ptask").dataset.i,1); drawNTasks(); } });
+$("nAddTask").onclick = () => { readNTasks(); nTasks.push({title:"", due:null, group:GROUPS[0]}); drawNTasks(); const last=$("nTasks").querySelector(".ptask:last-child input"); if (last) last.focus(); };
+function standardTasks(start, end){
+  const today = todayIso();
+  const at = n => { if (!start) return null; const d = addDays(start, n); return d < today ? today : d; };
+  const E = end || start;
+  const atE = n => E ? addDays(E, n) : null;
+  return [
+    ["Client decisions","Meet client: confirm design, sizes and finishes",at(-28)],
+    ["Client decisions","Agree price and deposit in writing",at(-27),true],
+    ["Client decisions","Receive deposit",at(-26),true],
+    ["Measure & design","Measure on site; photos of every wall",at(-28)],
+    ["Measure & design","Drawings and cut list",at(-25)],
+    ["Measure & design","Client signs off the drawings",at(-23),true],
+    ["Orders","Order boards and cutting",at(-22),true],
+    ["Orders","Order hinges and hardware",at(-22)],
+    ["Orders","Order glass and special items",at(-20)],
+    ["Deliveries & prep","Book helper and van",at(-10)],
+    ["Deliveries & prep","All materials in; check against the cut list",at(-7),true],
+    ["Deliveries & prep","Label parts, pre-assemble, pack by unit",at(-3)],
+    ["Deliveries & prep","Confirm access and start time with the client",at(-2)],
+    ["Installation","Installation starts: protect the site",start||null],
+    ["Installation","Carcasses, doors, interiors fitted",atE(-1)],
+    ["Handover","Final adjustments, clean, snag list",atE(0)],
+    ["Handover","Handover with the client; photos",atE(0)],
+    ["Handover","Collect the final balance",atE(0),true],
+  ].map(([group,title,due,key],i)=>({group,title,due,key:!!key,order:i}));
+}
+$("nStd").onclick = () => { readNTasks(); nTasks = nTasks.filter(t=>t.title.trim()).concat(standardTasks($("nStart").value||null, $("nEnd").value||null)); drawNTasks(); toast($("nStart").value ? "Checklist added" : "Checklist added. Set a start date to get due dates."); };
+$("nCreate").onclick = async () => {
+  const client = $("nClient").value.trim(), title = $("nTitle").value.trim();
+  if (!client || !title){ toast("Add the client's name and a job title."); $("nClient").focus(); return; }
+  readNLines(); readNTasks();
+  const dp = parseNum($("nDep").value), hr = parseNum($("nRate").value);
+  const jobDoc = {client, title, address:$("nAddr").value.trim(), contact:$("nContact").value.trim(), start:$("nStart").value||null, end:$("nEnd").value||null,
+    requirements:$("nReq").value.trim(), depositPct:isNaN(dp)?40:dp, hourlyRate:isNaN(hr)?0:hr, status:"active", created:new Date().toISOString(),
+    lines: nLines.filter(l=>l.label.trim()||+l.amount).map(l=>({id:newId("l"), label:l.label.trim()||"Job", amount:r2(+l.amount||0), on:true})),
+    budget: readBudgetInputs($("nBudget"))};
+  const tasks = nTasks.filter(t=>t.title.trim()).map((t,i)=>({title:t.title.trim(), due:t.due||null, group:t.group||GROUPS[0], order:i, done:false, doneAt:null, key:!!t.key}));
+  $("nCreate").disabled = true; $("nCreateMsg").textContent = "Creating…";
+  try { const jid = await createJob(jobDoc, {tasks}, (n,t)=>{ $("nCreateMsg").textContent = `Adding tasks ${n}/${t}…`; }); toast("Job created"); tab = "overview"; showView("overview"); pickJob(jid); window.scrollTo({top:0}); }
+  catch(e){ $("nCreateMsg").textContent = "Not created: " + writeError(e); }
+  finally { $("nCreate").disabled = false; }
+};
+
+// ---------- read a document with Claude ----------
+let sampleFn = null, aiCtl = null;
+function setAi(msg, err){ $("aiStatus").textContent = msg; $("aiStatus").classList.toggle("err", !!err); }
+function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("load")); document.head.appendChild(s); }); }
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+async function pdfToContent(file){
+  if (!window.pdfjsLib){ await loadScript(PDFJS+"pdf.min.js"); await loadScript(PDFJS+"pdf.worker.min.js"); window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS+"pdf.worker.min.js"; }
+  const pdf = await window.pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  let text = "";
+  for (let i=1; i<=Math.min(pdf.numPages, 15); i++){ const pg = await pdf.getPage(i); const tc = await pg.getTextContent(); text += tc.items.map(it=>it.str + (it.hasEOL?"\n":" ")).join("") + "\n\n"; }
+  if (text.replace(/\s/g,"").length > 80) return {text};
+  const images = [];
+  for (let i=1; i<=Math.min(pdf.numPages, 3); i++){
+    const pg = await pdf.getPage(i), vp = pg.getViewport({scale:1.6}), cv = document.createElement("canvas");
+    cv.width = vp.width; cv.height = vp.height; await pg.render({canvasContext: cv.getContext("2d"), viewport: vp}).promise;
+    images.push(await new Promise(r=>cv.toBlob(r,"image/jpeg",0.85)));
+  }
+  return {text:"", images};
+}
+function aiPrompt(docText){
+  return `You help a self-employed carpenter in Spain (fitted wardrobes, furniture, installation) set up a job tracker from a quote or project document. The document may be in Spanish; write every value in English except names and addresses. Today is ${todayIso()}.
+
+Return ONLY a JSON object with these keys:
+- "client": client's name or "" if unknown
+- "title": short job title, 2 to 6 words
+- "address": site address or ""
+- "contact": phone or email or ""
+- "start", "end": work dates as "YYYY-MM-DD" or null
+- "depositPct": deposit percentage as a number, or null
+- "requirements": plain-text summary for the carpenter, one item per line starting with "- ": units, sizes, materials, finishes, extras, what is not included, conditions
+- "lines": price lines the client pays, as [{"label": string, "amount": number in euros}], using the totals as quoted (if there are alternative options, include only the chosen or recommended one and say which in requirements; optional extras go as separate lines)
+- "budget": estimated material and other costs for the carpenter per category, IVA included, as an object using only these keys: ${CATS.map(c=>JSON.stringify(c)).join(", ")}. Base it on the document; if it gives no cost figures, make a cautious estimate, roughly 35 to 50 percent of the price for materials across the relevant categories.
+- "tasks": 12 to 25 practical tasks from now to handover as [{"title": string, "group": one of ${GROUPS.map(g=>JSON.stringify(g)).join(", ")}, "due": "YYYY-MM-DD" or null, "key": true only for dates that cannot slip}], planned backwards from the start date with realistic supplier lead times; no due date before today.
+
+Document:
+"""
+${docText || "(see the attached images)"}
+"""`;
+}
+function applyAi(r){
+  const setIf = (id, v) => { if (v && !$(id).value.trim()) $(id).value = v; };
+  setIf("nClient", r.client); setIf("nTitle", r.title); setIf("nAddr", r.address); setIf("nContact", r.contact);
+  if (validIso(r.start)) $("nStart").value = r.start; if (validIso(r.end)) $("nEnd").value = r.end;
+  if (r.depositPct != null && !isNaN(+r.depositPct)) $("nDep").value = numIn.format(+r.depositPct);
+  if (r.requirements) $("nReq").value = ($("nReq").value.trim() ? $("nReq").value.trim()+"\n\n" : "") + String(r.requirements);
+  if (Array.isArray(r.lines) && r.lines.length){ readNLines(); nLines = nLines.filter(l=>l.label.trim()||+l.amount).concat(r.lines.filter(l=>l && l.label).map(l=>({label:String(l.label), amount:+l.amount||0}))); drawNLines(); }
+  if (r.budget && typeof r.budget === "object"){ const b = {}; Object.entries(r.budget).forEach(([k,v])=>{ const kk=catOf(k); if (CATS.includes(kk) && +v>0) b[kk]=r2((b[kk]||0)+ +v); }); $("nBudget").innerHTML = budgetInputsHtml(b, "nb"); updNewBudget(); }
+  if (Array.isArray(r.tasks) && r.tasks.length){ readNTasks(); nTasks = nTasks.filter(t=>t.title.trim()).concat(r.tasks.filter(t=>t && t.title).map((t,i)=>({title:String(t.title), group:GROUPS.includes(t.group)?t.group:GROUPS[0], due:validIso(t.due), key:!!t.key, order:i}))); drawNTasks(); }
+}
+$("aiRead").onclick = async () => {
+  if (!sampleFn){ setAi("Claude isn't available here. Fill in the fields by hand.", true); return; }
+  const f = $("nFile").files[0], pasted = $("nPaste").value.trim();
+  if (!f && !pasted){ setAi("Choose a file or paste some text first.", true); return; }
+  $("aiRead").disabled = true; $("aiStop").hidden = false; aiCtl = new AbortController();
+  try {
+    let text = pasted, images = [];
+    if (f){
+      setAi("Reading the file…");
+      if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)){ const c = await pdfToContent(f); text = [c.text, pasted].filter(Boolean).join("\n\n"); images = c.images||[]; }
+      else if (f.type.startsWith("image/")) images = [f];
+      else if (/\.(docx?|xlsx?|pages)$/i.test(f.name)) { setAi("Word and Excel files can't be read here. Save it as PDF, or paste the text.", true); return; }
+      else text = [await f.text(), pasted].filter(Boolean).join("\n\n");
+    }
+    if (images.length){ let lim = null; try { lim = await sampleFn.limits(); } catch(e){} if (!lim || !lim.images){ setAi("This view can't send pictures to Claude. Paste the text instead.", true); return; } }
+    setAi("Claude is reading it. This takes about half a minute…");
+    const opts = {signal: aiCtl.signal, modelTier:"default"}; if (images.length) opts.images = images;
+    const r = await sampleFn.json(aiPrompt(text.slice(0, 120000)), opts);
+    if (!r || typeof r !== "object") throw {code:"bad_json"};
+    applyAi(r); setAi("Filled in. Check every field, then tap “Create job”.");
+  } catch(e){
+    const c = e && e.code;
+    setAi(c==="cancelled" ? "Stopped." : c==="not_granted" ? "Claude wasn't allowed to read it. Fill in the fields by hand." : c==="rate_limited" ? "Too many requests just now. Try again in a minute." : c==="bad_json" || c==="invalid_json" ? "Claude's answer couldn't be used. Try again, or paste less text." : "Couldn't read that document. Try a PDF or paste the text.", c!=="cancelled");
+  } finally { $("aiRead").disabled = false; $("aiStop").hidden = true; }
+};
+$("aiStop").onclick = () => { if (aiCtl) aiCtl.abort(); };
+(async () => { try { if (window.claude && window.claude.use) sampleFn = await window.claude.use("sample"); } catch(e){ sampleFn = null; }
+  render();
+  if (!sampleFn){ $("aiRead").hidden = true; $("aiNote").textContent = "Reading documents with Claude works when you open the tracker from its claude.ai link. You can still fill in everything by hand."; } })();
+
+
+// ---------- site survey: photos with marks ----------
+let assetsApi = null;
+assetsApi = window.__offAssets;
+const imgCache = {};
+function photoSrc(p){ return (p.assetId && window.__blobs[p.assetId]) || p.dataUrl || ""; }
+function loadImg(src){
+  if (!src) return Promise.reject(new Error("no src"));
+  if (imgCache[src]) return imgCache[src];
+  imgCache[src] = new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => { delete imgCache[src]; rej(new Error("img")); }; im.src = src; });
+  return imgCache[src];
+}
+function photosSorted(){ return Object.values(S.photos).sort((a,b)=>(a.created||"").localeCompare(b.created||"")); }
+function isDetail(p){ if (!p.parent) return false; const par = S.photos[p.parent]; return !!(par && (par.marks||[]).some(m=>m.id===p.markId)); }
+function detailsOf(pid, mid){ return photosSorted().filter(p=>p.parent===pid && (!mid || p.markId===mid)); }
+function topPhotos(){ return photosSorted().filter(p=>!isDetail(p)); }
+function surveyOrder(){ const tops = topPhotos(), out = tops.slice(); tops.forEach(t => (t.marks||[]).forEach(m => { if (m.id) detailsOf(t.id, m.id).forEach(d => out.push(d)); })); return out; }
+
+function scaleToCanvas(im, maxSide){
+  const k = Math.min(1, maxSide / Math.max(im.naturalWidth||im.width, im.naturalHeight||im.height));
+  const w = Math.round((im.naturalWidth||im.width)*k), h = Math.round((im.naturalHeight||im.height)*k);
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  cv.getContext("2d").drawImage(im, 0, 0, w, h);
+  return cv;
+}
+const toBlob = (cv, q) => new Promise(r => cv.toBlob(r, "image/jpeg", q || 0.85));
+
+async function addPhotos(files, opt){
+  opt = opt || {}; const made = [];
+  if (!cur || !files || !files.length) return made;
+  const room = opt.parent ? "" : $("phRoom").value.trim();
+  const st = opt.status || $("phStatus");
+  for (let i = 0; i < files.length; i++){
+    const f = files[i];
+    st.textContent = `Saving photo ${i+1} of ${files.length}…`;
+    try {
+      const url0 = URL.createObjectURL(f);
+      const im = await new Promise((res, rej) => { const x = new Image(); x.onload = () => res(x); x.onerror = rej; x.src = url0; });
+      const id = newId("ph");
+      const n = Object.keys(S.photos).length + 1;
+      const doc = {title: opt.title || room || ("Photo " + n), room, marks: [], created: new Date().toISOString(), annotatedId: null};
+      if (opt.parent){ doc.parent = opt.parent; doc.markId = opt.markId; }
+      if (assetsApi){
+        const cv = scaleToCanvas(im, 1600); doc.w = cv.width; doc.h = cv.height;
+        const up = await assetsApi.upload(await toBlob(cv, 0.8)); cv.width = cv.height = 1;
+        doc.assetId = up.id; doc.url = up.url;
+      } else {
+        const cv = scaleToCanvas(im, 1100); doc.w = cv.width; doc.h = cv.height;
+        doc.dataUrl = cv.toDataURL("image/jpeg", 0.62);
+      }
+      URL.revokeObjectURL(url0);
+      await put(subPath("photos"), id, doc); made.push(id);
+    } catch(e){ toast(e && e.code === "unsupported_type" ? (e.message || "That file type can't be stored.") : "A photo could not be saved. Try again."); }
+  }
+  st.textContent = "";
+  $("phCam").value = ""; $("phLib").value = "";
+  return made;
+}
+$("phCam").addEventListener("change", e => addPhotos(e.target.files));
+$("phLib").addEventListener("change", e => addPhotos(e.target.files));
+
+// drawing marks (coords are 0..1 of the image)
+const MK = {dim:"#ffd400", arrow:"#35d0ff", note:"#ffffff", warn:"#ff4d3a", pen:"#ffd400"};
+function drawMarks(ctx, marks, ox, oy, W, H, selIdx){
+  const base = Math.min(W, H);
+  const lw = Math.max(2, base/260), fs = Math.max(12, Math.round(base/30));
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.font = `700 ${fs}px -apple-system, Inter, sans-serif`; ctx.textBaseline = "middle";
+  const P = (x,y) => [ox + x*W, oy + y*H];
+  const label = (txt, x, y, bg, fg) => {
+    if (!txt) return; const pad = fs*0.35, tw = ctx.measureText(txt).width;
+    let bx = Math.max(ox + 2, Math.min(x - tw/2 - pad, ox + W - tw - pad*2 - 2)), by = y - fs*0.7;
+    ctx.fillStyle = bg; roundRect(ctx, bx, by, tw + pad*2, fs*1.4, fs*0.3); ctx.fill();
+    ctx.fillStyle = fg; ctx.textAlign = "left"; ctx.fillText(txt, bx + pad, y + 1);
+  };
+  marks.forEach((m, i) => {
+    const sel = i === selIdx;
+    ctx.lineWidth = lw * (sel ? 1.8 : 1);
+    if (m.t === "dim" || m.t === "arrow"){
+      const [x1,y1] = P(m.x1,m.y1), [x2,y2] = P(m.x2,m.y2), c = MK[m.t];
+      ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.lineWidth = lw*2.6; line(ctx,x1,y1,x2,y2);
+      ctx.strokeStyle = c; ctx.lineWidth = lw*(sel?1.8:1); line(ctx,x1,y1,x2,y2);
+      const a = Math.atan2(y2-y1, x2-x1), t = fs*0.6;
+      if (m.t === "dim"){
+        [[x1,y1],[x2,y2]].forEach(([x,y]) => line(ctx, x - Math.sin(a)*t, y + Math.cos(a)*t, x + Math.sin(a)*t, y - Math.cos(a)*t));
+        label(m.text, (x1+x2)/2, (y1+y2)/2, "rgba(0,0,0,.78)", c);
+      } else {
+        const h = fs*0.9; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x2,y2);
+        ctx.lineTo(x2 - h*Math.cos(a-0.45), y2 - h*Math.sin(a-0.45)); ctx.lineTo(x2 - h*Math.cos(a+0.45), y2 - h*Math.sin(a+0.45)); ctx.closePath(); ctx.fill();
+        label(m.text, x1, y1 - fs*0.9, "rgba(0,0,0,.78)", c);
+      }
+    } else if (m.t === "note" || m.t === "warn"){
+      const [x,y] = P(m.x,m.y), r = fs*0.55;
+      ctx.fillStyle = m.t === "warn" ? MK.warn : "#111"; ctx.strokeStyle = m.t === "warn" ? "#fff" : MK.note; ctx.lineWidth = lw*(sel?1.6:1);
+      if (m.t === "warn"){ ctx.beginPath(); ctx.moveTo(x, y-r*1.2); ctx.lineTo(x+r*1.15, y+r*0.85); ctx.lineTo(x-r*1.15, y+r*0.85); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle="#fff"; ctx.textAlign="center"; ctx.fillText("!", x, y+r*0.15); }
+      else { ctx.beginPath(); ctx.arc(x,y,r*0.6,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+      if (m.text){ ctx.textAlign = "left"; const tw = ctx.measureText(m.text).width, pad = fs*0.35, bx = Math.min(x + r*1.4, ox + W - tw - pad*2 - 2), by = y - fs*0.7;
+        ctx.fillStyle = m.t === "warn" ? "rgba(200,40,25,.92)" : "rgba(0,0,0,.8)"; roundRect(ctx, bx, by, tw+pad*2, fs*1.4, fs*0.3); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.fillText(m.text, bx + pad, y + 1); }
+      if (m.cu){ ctx.fillStyle = "#ffd400"; ctx.beginPath(); ctx.arc(x - r*1.3, y - r*1.3, r*0.7, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#111"; ctx.textAlign = "center"; ctx.font = `700 ${Math.round(fs*0.6)}px -apple-system, Inter, sans-serif`; ctx.fillText(String(m.cu), x - r*1.3, y - r*1.3 + 1); ctx.font = `700 ${fs}px -apple-system, Inter, sans-serif`; }
+      if (sel){ ctx.strokeStyle = "#ffd400"; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(x,y,r*1.9,0,Math.PI*2); ctx.stroke(); }
+    } else if (m.t === "pen" && m.pts && m.pts.length > 1){
+      ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = lw*2.4; polyline(ctx, m.pts, P);
+      ctx.strokeStyle = MK.pen; ctx.lineWidth = lw*(sel?1.8:1); polyline(ctx, m.pts, P);
+    }
+  });
+  ctx.restore();
+}
+function line(ctx,a,b,c,d){ ctx.beginPath(); ctx.moveTo(a,b); ctx.lineTo(c,d); ctx.stroke(); }
+function polyline(ctx, pts, P){ ctx.beginPath(); pts.forEach((p,i)=>{ const [x,y]=P(p[0],p[1]); i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke(); }
+function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r); ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h); ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r); ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath(); }
+async function renderMarked(p, maxSide){
+  const im = await loadImg(photoSrc(p));
+  const cv = scaleToCanvas(im, maxSide);
+  drawMarks(cv.getContext("2d"), p.marks||[], 0, 0, cv.width, cv.height, -1);
+  return cv;
+}
+
+// survey tab render
+let svDirty = false;
+$("svNotes").addEventListener("input", () => { svDirty = true; $("svSaved").textContent = ""; });
+$("svSave").onclick = async () => { const j = job(); if (!j) return; const d = jobData(j); d.surveyNotes = $("svNotes").value.trim(); try { await put("jobs", cur, d); svDirty = false; $("svSaved").textContent = "Saved"; } catch(e){} };
+function renderSurvey(){
+  const j = job(); if (!j) return;
+  if (!svDirty && document.activeElement !== $("svNotes")) $("svNotes").value = j.surveyNotes || "";
+  const ps = topPhotos();
+  $("phCount").textContent = ps.length ? `${ps.length} photo${ps.length>1?"s":""}` : "";
+  $("phRooms").innerHTML = [...new Set(ps.map(p=>p.room).filter(Boolean))].map(r=>`<option>${esc(r)}</option>`).join("");
+  if (isLoading("photos")) { $("phGrid").innerHTML = `<div class="empty" style="grid-column:1/-1">Loading photos…</div>`; }
+  else if (!ps.length) { $("phGrid").innerHTML = `<div class="empty" style="grid-column:1/-1">No photos yet. Tap “Take photo” and stand back far enough to see the whole wall.</div>`; }
+  else {
+    const key = ps.map(p=>p.id+":"+(p.marks||[]).length+":"+(p.v||0)+":"+(p.title||"")+":"+detailsOf(p.id).length).join("|");
+    if ($("phGrid").dataset.key !== key){
+      $("phGrid").dataset.key = key;
+      $("phGrid").innerHTML = ps.map(p => {
+        const ms = p.marks||[], dims = ms.filter(m=>m.t==="dim").length, warns = ms.filter(m=>m.t==="warn").length;
+        return `<button class="ph" data-ph="${esc(p.id)}"><div class="thumb"><canvas></canvas></div><div class="cap"><span class="t">${esc(p.title||"Photo")}</span>
+          <span class="m">${dims?`<span>${dims} size${dims>1?"s":""}</span>`:"<span>no sizes yet</span>"}${warns?`<span class="chip bad">${warns} warning${warns>1?"s":""}</span>`:""}${detailsOf(p.id).length?`<span>📷 ${detailsOf(p.id).length} close-up${detailsOf(p.id).length>1?"s":""}</span>`:""}</span></div></button>`;
+      }).join("");
+      $("phGrid").querySelectorAll(".ph").forEach(b => drawThumb(b.querySelector("canvas"), S.photos[b.dataset.ph]));
+    }
+  }
+  renderLayout();
+}
+async function drawThumb(cv, p){
+  if (!p) return;
+  try {
+    const im = await loadImg(photoSrc(p)), r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio||1);
+    const w = Math.max(1, Math.round(r.width*dpr)), h = Math.max(1, Math.round(r.height*dpr)); cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d"), iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(w/iw, h/ih);
+    const dw = iw*k, dh = ih*k, ox = (w-dw)/2, oy = (h-dh)/2;
+    ctx.drawImage(im, ox, oy, dw, dh); drawMarks(ctx, p.marks||[], ox, oy, dw, dh, -1);
+  } catch(e){}
+}
+$("phGrid").addEventListener("click", e => { const b = e.target.closest("[data-ph]"); if (b && S.photos[b.dataset.ph]) openEditor(S.photos[b.dataset.ph]); });
+
+// ---------- photo editor ----------
+const ED = {el:null, p:null, marks:[], tool:"dim", sel:-1, img:null, fit:null, drag:null, panelFor:-1, undo:[], dirty:false};
+function buildEditor(){
+  const el = document.createElement("div"); el.className = "ed"; el.hidden = true;
+  el.innerHTML = `<div class="bar1"><button id="edBack" hidden>‹ Main photo</button><input id="edTitle" type="text" aria-label="Photo name" placeholder="Room or wall"><button id="edDone" class="save">Save</button><button id="edClose">Close</button></div>
+    <div class="tools" role="toolbar">
+      <button data-tool="dim">📏 Size</button><button data-tool="arrow">➜ Arrow</button><button data-tool="note">● Note</button><button data-tool="warn">⚠ Warning</button><button data-tool="pen">✎ Draw</button><button data-tool="move">✋ Select</button>
+      <span class="sep"></span><button id="edUndo">Undo</button><button id="edDelPh" class="btn danger" style="padding:9px 12px">Delete photo</button>
+    </div>
+    <div class="stage"><canvas id="edCv"></canvas><div class="hint" id="edHint"></div></div>
+    <div class="panel" id="edPanel" hidden>
+      <span class="lbl" id="edPLbl">Size</span>
+      <input id="edText" type="text" autocomplete="off">
+      <div class="quick" id="edQuick"></div>
+      <div id="edCU" class="view" style="gap:6px" hidden><span class="lbl">Close-up photos of this. Take one, then mark sizes, how far it sticks out, its height or how many.</span>
+        <div class="cus" id="edCUList"></div>
+        <div class="camrow"><span class="btn ghost filebtn">📷 Add close-up<input type="file" id="edCUCam" accept="image/*" capture="environment" aria-label="Take close-up photo"></span><span class="btn ghost filebtn">From photos<input type="file" id="edCULib" accept="image/*" aria-label="Choose close-up photo"></span><span class="lbl" id="edCUStatus"></span></div>
+      </div>
+      <div class="actions"><button class="btn" id="edOk">OK</button><button class="btn ghost" id="edCancel">Cancel</button><span class="grow"></span><button class="btn danger" id="edDelMark">Delete mark</button></div>
+    </div>`;
+  document.body.appendChild(el); ED.el = el;
+  el.querySelector(".tools").addEventListener("click", e => { const b = e.target.closest("[data-tool]"); if (b) setTool(b.dataset.tool); });
+  $("edUndo").onclick = () => { if (!ED.undo.length) return; ED.marks = ED.undo.pop(); ED.sel = -1; ED.dirty = true; closePanel(); edDraw(); };
+  $("edDone").onclick = () => saveEditor(false);
+  armDelete($("edClose"), () => closeEditor(), "Close without saving?");
+  $("edClose").addEventListener("click", () => { if (!ED.dirty){ disarm($("edClose")); closeEditor(); } }, true);
+  armDelete($("edDelPh"), deletePhoto, "Tap again to delete photo");
+  $("edOk").onclick = panelOk; $("edCancel").onclick = panelCancel;
+  $("edText").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); panelOk(); } });
+  $("edDelMark").onclick = () => { if (ED.panelFor >= 0){ pushUndo(); ED.marks.splice(ED.panelFor,1); ED.sel = -1; ED.dirty = true; } closePanel(); edDraw(); };
+  $("edQuick").addEventListener("click", e => { const b = e.target.closest("button[data-q]"); if (!b) return; const inp = $("edText"); if (b.dataset.q.startsWith("+")) inp.value = (inp.value.trim() + " " + b.dataset.q.slice(1)).trim(); else inp.value = b.dataset.q; inp.focus(); });
+  $("edCUCam").addEventListener("change", e => addCloseUp(e.target.files));
+  $("edCULib").addEventListener("change", e => addCloseUp(e.target.files));
+  $("edCUList").addEventListener("click", async e => { const b = e.target.closest("[data-cu]"); if (!b) return; const d = S.photos[b.dataset.cu]; if (!d) return; if (await keepAndLeave()) openEditor(d); });
+  $("edBack").onclick = async () => { const par = ED.p && S.photos[ED.p.parent]; if (!par) return; if (await keepAndLeave()) openEditor(par); };
+  const cv = $("edCv");
+  cv.addEventListener("pointerdown", edDown); cv.addEventListener("pointermove", edMove);
+  cv.addEventListener("pointerup", edUp); cv.addEventListener("pointercancel", edUp);
+  window.addEventListener("resize", () => { if (!ED.el.hidden) edDraw(); });
+}
+const HINTS = {dim:"Drag along what you measured, then type the size", arrow:"Drag an arrow, then add a word if you like", note:"Tap where the note goes", warn:"Tap the problem: socket, pipe, beam, uneven floor…", pen:"Draw freely with your finger or pencil", move:"Tap a mark to edit it, drag to move it"};
+function setTool(t){ ED.tool = t; ED.sel = -1; ED.el.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.tool===t))); $("edHint").textContent = HINTS[t]; closePanel(); edDraw(); }
+async function openEditor(p){
+  if (!ED.el) buildEditor();
+  ED.p = p; ED.marks = JSON.parse(JSON.stringify(p.marks||[])); ED.undo = []; ED.sel = -1; ED.dirty = false; ED.img = null;
+  ED.marks.forEach(m => { if (!m.id){ m.id = newId("m"); ED.dirty = true; } });
+  refreshCU();
+  const par = p.parent && S.photos[p.parent];
+  $("edBack").hidden = !par; $("edTitle").placeholder = par ? "What is in this close-up" : "Room or wall";
+  $("edTitle").value = p.title || ""; $("edTitle").oninput = () => { ED.dirty = true; };
+  ED.el.hidden = false; document.body.style.overflow = "hidden"; disarm($("edDelPh")); disarm($("edClose"));
+  setTool("dim");
+  try { ED.img = await loadImg(photoSrc(p)); } catch(e){ toast("This photo could not be loaded."); }
+  edDraw();
+}
+function closeEditor(){ ED.el.hidden = true; document.body.style.overflow = ""; closePanel(); ED.p = null; }
+function edDraw(){
+  const cv = $("edCv"), r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio||1);
+  cv.width = Math.max(1, Math.round(r.width*dpr)); cv.height = Math.max(1, Math.round(r.height*dpr));
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,r.width,r.height);
+  if (!ED.img) return;
+  const iw = ED.img.naturalWidth, ih = ED.img.naturalHeight, k = Math.min(r.width/iw, r.height/ih);
+  const w = iw*k, h = ih*k, x = (r.width-w)/2, y = (r.height-h)/2; ED.fit = {x,y,w,h};
+  ctx.drawImage(ED.img, x, y, w, h);
+  const list = ED.drag && ED.drag.preview ? ED.marks.concat([ED.drag.preview]) : ED.marks;
+  drawMarks(ctx, list, x, y, w, h, ED.sel);
+}
+function edPt(e){ const r = $("edCv").getBoundingClientRect(), f = ED.fit; return [Math.min(1,Math.max(0,(e.clientX - r.left - f.x)/f.w)), Math.min(1,Math.max(0,(e.clientY - r.top - f.y)/f.h))]; }
+function pushUndo(){ ED.undo.push(JSON.parse(JSON.stringify(ED.marks))); if (ED.undo.length > 40) ED.undo.shift(); }
+function hitTest(pt){
+  const f = ED.fit, px = pt[0]*f.w, py = pt[1]*f.h, tol = 22; let best = -1, bd = tol;
+  const segD = (ax,ay,bx,by) => { const dx=bx-ax, dy=by-ay, l=dx*dx+dy*dy||1; let t=((px-ax)*dx+(py-ay)*dy)/l; t=Math.max(0,Math.min(1,t)); return Math.hypot(px-ax-t*dx, py-ay-t*dy); };
+  ED.marks.forEach((m,i) => {
+    let d = 1e9;
+    if (m.t==="dim"||m.t==="arrow") d = segD(m.x1*f.w,m.y1*f.h,m.x2*f.w,m.y2*f.h);
+    else if (m.t==="note"||m.t==="warn") d = Math.hypot(px-m.x*f.w, py-m.y*f.h) - 6;
+    else if (m.t==="pen") for (let k=1;k<m.pts.length;k++) d = Math.min(d, segD(m.pts[k-1][0]*f.w,m.pts[k-1][1]*f.h,m.pts[k][0]*f.w,m.pts[k][1]*f.h));
+    if (d < bd){ bd = d; best = i; }
+  });
+  return best;
+}
+function edDown(e){
+  if (!ED.img || !ED.fit) return; e.preventDefault();
+  try { $("edCv").setPointerCapture(e.pointerId); } catch(err){}
+  if (!$("edPanel").hidden) panelCancel();
+  const pt = edPt(e), t = ED.tool;
+  if (t === "move"){
+    const i = hitTest(pt); ED.sel = i;
+    ED.drag = i >= 0 ? {kind:"move", i, start:pt, orig:JSON.parse(JSON.stringify(ED.marks[i])), moved:false} : null;
+    edDraw(); return;
+  }
+  if (t === "note" || t === "warn"){ ED.drag = {kind:"tap", start:pt}; return; }
+  if (t === "pen"){ ED.drag = {kind:"pen", preview:{t:"pen", pts:[pt]}}; return; }
+  ED.drag = {kind:"line", start:pt, preview:{t, x1:pt[0], y1:pt[1], x2:pt[0], y2:pt[1], text:""}};
+}
+function edMove(e){
+  if (!ED.drag) return; e.preventDefault(); const pt = edPt(e), d = ED.drag;
+  if (d.kind === "line"){ d.preview.x2 = pt[0]; d.preview.y2 = pt[1]; }
+  else if (d.kind === "pen"){ const last = d.preview.pts[d.preview.pts.length-1]; if (Math.hypot(pt[0]-last[0], pt[1]-last[1]) > 0.004) d.preview.pts.push(pt); }
+  else if (d.kind === "move"){
+    const dx = pt[0]-d.start[0], dy = pt[1]-d.start[1]; if (Math.abs(dx)+Math.abs(dy) > 0.004) d.moved = true;
+    const o = d.orig, m = ED.marks[d.i];
+    if (m.t==="dim"||m.t==="arrow"){ m.x1=o.x1+dx; m.y1=o.y1+dy; m.x2=o.x2+dx; m.y2=o.y2+dy; }
+    else if (m.t==="pen") m.pts = o.pts.map(p=>[p[0]+dx,p[1]+dy]);
+    else { m.x=o.x+dx; m.y=o.y+dy; }
+  } else return;
+  edDraw();
+}
+function edUp(e){
+  const d = ED.drag; if (!d) return; ED.drag = null;
+  if (d.kind === "line"){
+    const m = d.preview, f = ED.fit;
+    if (Math.hypot((m.x2-m.x1)*f.w, (m.y2-m.y1)*f.h) < 14){ edDraw(); return; }
+    m.id = newId("m"); pushUndo(); ED.marks.push(m); ED.dirty = true; ED.sel = ED.marks.length-1; edDraw(); openPanel(ED.sel, true);
+  } else if (d.kind === "pen"){
+    if (d.preview.pts.length > 1){ d.preview.id = newId("m"); pushUndo(); ED.marks.push(d.preview); ED.dirty = true; } edDraw();
+  } else if (d.kind === "tap"){
+    const hit = hitTest(d.start);
+    if (hit >= 0 && (ED.marks[hit].t === "note" || ED.marks[hit].t === "warn")){ ED.sel = hit; edDraw(); openPanel(hit, false); return; }
+    pushUndo(); ED.marks.push({id:newId("m"), t:ED.tool, x:d.start[0], y:d.start[1], text:""}); ED.dirty = true; ED.sel = ED.marks.length-1; edDraw(); openPanel(ED.sel, true);
+  } else if (d.kind === "move"){
+    if (d.moved){ const now = ED.marks[d.i]; ED.marks[d.i] = d.orig; pushUndo(); ED.marks[d.i] = now; ED.dirty = true; edDraw(); }
+    else if (ED.marks[d.i].t !== "pen") openPanel(d.i, false);
+  }
+}
+const QUICK = {
+  dim: ["+mm","+cm","+height","+width","+depth","+floor to ceiling"],
+  arrow: ["Socket","Pipe","Out of plumb","Slope"],
+  note: ["Socket","Switch","Light point","Skirting","Window sill","Remove?"],
+  warn: ["Socket","Pipe","Radiator","Beam","Uneven floor","Wall not square","Cable in wall","Pladur: use anchors"]
+};
+const PLBL = {dim:"Size (e.g. 2435 mm, height floor to ceiling)", arrow:"Label (optional)", note:"Note", warn:"Warning"};
+function openPanel(i, isNew){
+  const m = ED.marks[i]; ED.panelFor = i; ED.panelNew = isNew;
+  $("edPLbl").textContent = PLBL[m.t] || "Text";
+  $("edText").value = m.text || ""; $("edText").placeholder = m.t === "dim" ? "2435 mm" : "";
+  $("edText").setAttribute("inputmode", "text");
+  $("edQuick").innerHTML = (QUICK[m.t]||[]).map(q=>`<button type="button" data-q="${esc(q)}">${esc(q.replace(/^\+/,""))}</button>`).join("");
+  const cuOk = (m.t === "warn" || m.t === "note") && !(ED.p && ED.p.parent);
+  $("edCU").hidden = !cuOk; if (cuOk) drawCUList(m);
+  $("edPanel").hidden = false; setTimeout(() => { if (isNew) $("edText").focus(); edDraw(); }, 30);
+}
+function closePanel(){ if ($("edPanel")) $("edPanel").hidden = true; ED.panelFor = -1; setTimeout(() => { if (ED.el && !ED.el.hidden) edDraw(); }, 30); }
+function panelOk(){ const i = ED.panelFor; if (i >= 0 && ED.marks[i]){ const v = $("edText").value.trim(); if (ED.marks[i].text !== v){ ED.marks[i].text = v; ED.dirty = true; } } ED.sel = -1; closePanel(); edDraw(); }
+function panelCancel(){ const i = ED.panelFor; if (ED.panelNew && i >= 0 && ED.marks[i] && !ED.marks[i].text && (ED.marks[i].t === "note" || ED.marks[i].t === "warn")){ ED.marks.splice(i,1); ED.undo.pop(); } ED.sel = -1; closePanel(); edDraw(); }
+async function saveEditor(keepOpen){
+  if (!keepOpen && !$("edPanel").hidden) panelOk();
+  if (keepOpen && ED.panelFor >= 0 && ED.marks[ED.panelFor]) ED.marks[ED.panelFor].text = $("edText").value.trim();
+  const p = ED.p; if (!p) return false;
+  const d = Object.assign({}, p); delete d.id;
+  d.marks = ED.marks.map(m => { const o = Object.assign({}, m); delete o.cu; ["x1","y1","x2","y2","x","y"].forEach(k => { if (k in o) o[k] = Math.round(o[k]*10000)/10000; }); if (o.pts) o.pts = o.pts.map(q=>[Math.round(q[0]*10000)/10000, Math.round(q[1]*10000)/10000]); return o; });
+  d.title = $("edTitle").value.trim() || p.title || "Photo";
+  d.v = (p.v||0) + 1;
+  $("edDone").disabled = true; $("edDone").textContent = "Saving…";
+  try {
+    await put(subPath("photos"), p.id, d);
+    ED.dirty = false; ED.p = Object.assign({id:p.id}, d);
+    if (!keepOpen){ toast("Photo saved"); closeEditor(); }
+    return true;
+  } catch(e){ return false; } finally { $("edDone").disabled = false; $("edDone").textContent = "Save"; }
+}
+async function deletePhoto(){
+  const p = ED.p; if (!p) return;
+  try {
+    const kids = detailsOf(p.id);
+    for (const q of [p].concat(kids)){ await del(subPath("photos"), q.id); if (assetsApi && q.assetId){ try { await assetsApi.delete(q.assetId); } catch(e){} } }
+    const par = p.parent && S.photos[p.parent];
+    toast(kids.length ? `Photo and ${kids.length} close-up${kids.length>1?"s":""} deleted` : "Photo deleted");
+    if (par) openEditor(par); else closeEditor();
+  } catch(e){}
+}
+function refreshCU(){ if (!ED.p) return; ED.marks.forEach(m => { const n = m.id ? detailsOf(ED.p.id, m.id).length : 0; if (n) m.cu = n; else delete m.cu; }); }
+function drawCUList(m){
+  const ds = m.id && ED.p ? detailsOf(ED.p.id, m.id) : [];
+  $("edCUList").innerHTML = ds.map(d => `<button class="cu" data-cu="${esc(d.id)}" aria-label="Open close-up"><canvas></canvas><span>${esc(d.title||"Close-up")}${(d.marks||[]).length?` · ${(d.marks||[]).length} marks`:""}</span></button>`).join("");
+  $("edCUList").querySelectorAll("[data-cu]").forEach(b => drawThumb(b.querySelector("canvas"), S.photos[b.dataset.cu]));
+}
+async function keepAndLeave(){
+  if (ED.dirty || (ED.panelFor >= 0 && ED.marks[ED.panelFor] && ED.marks[ED.panelFor].text !== $("edText").value.trim())){ const ok = await saveEditor(true); if (!ok) return false; }
+  return true;
+}
+async function addCloseUp(files){
+  const i = ED.panelFor, m = ED.marks[i]; if (!m || !ED.p || !files || !files.length) return;
+  if (!m.id) m.id = newId("m");
+  m.text = $("edText").value.trim() || m.text || "";
+  ED.dirty = true;
+  if (!(await saveEditor(true))) return;
+  const parentId = ED.p.id, label = (m.t === "warn" ? "Warning" : "Note") + (m.text ? ": " + m.text : "");
+  const made = await addPhotos(files, {parent: parentId, markId: m.id, title: label + " (close-up)", status: $("edCUStatus")});
+  $("edCUCam").value = ""; $("edCULib").value = "";
+  if (made.length){ const d = S.photos[made[made.length-1]]; if (d){ toast("Close-up added. Mark it up, then tap ‹ Main photo."); openEditor(d); } }
+}
+
+// ---------- layout draft with Claude ----------
+const LAY = {ctl:null};
+function layoutDoc(){ return S.layouts && S.layouts.current || null; }
+function n0(v, d){ const x = Math.round(+v); return isFinite(x) && x > 0 ? x : (d||0); }
+function cleanLayout(r){
+  if (!r || typeof r !== "object") return null;
+  const walls = (Array.isArray(r.walls)?r.walls:[]).filter(w=>w && typeof w === "object").slice(0,8).map((w,i)=>({
+    id: String(w.id||String.fromCharCode(65+i)).slice(0,8), name: String(w.name||("Wall "+String.fromCharCode(65+i))).slice(0,80),
+    length: n0(w.length, 3000), height: n0(w.height, 2500),
+    features: (Array.isArray(w.features)?w.features:[]).slice(0,20).map(f=>({type:String(f.type||"other").slice(0,20), x:Math.max(0,Math.round(+f.x||0)), y:Math.max(0,Math.round(+f.y||0)), w:n0(f.w,100), h:n0(f.h,100), note:String(f.note||"").slice(0,80)}))
+  }));
+  const units = (Array.isArray(r.units)?r.units:[]).filter(u=>u && typeof u === "object").slice(0,12).map((u,i)=>{
+    const width = n0(u.width, 1000);
+    let cols = (Array.isArray(u.columns)?u.columns:[]).slice(0,10).map(c=>({width:n0(c.width,0), fill:String(c.fill||"shelves").slice(0,40), drawers:Math.max(0,Math.min(8,Math.round(+c.drawers||0))), shelves:Math.max(0,Math.min(20,Math.round(+c.shelves||0)))}));
+    if (!cols.length) cols = [{width, fill:"shelves", drawers:0, shelves:4}];
+    const sum = cols.reduce((a,c)=>a+c.width,0); if (!sum || Math.abs(sum-width) > 5) cols.forEach(c=>c.width = Math.round(width/cols.length));
+    const dr = u.doors && typeof u.doors === "object" ? u.doors : {};
+    return {id:String(u.id||("U"+(i+1))).slice(0,8), name:String(u.name||("Unit "+(i+1))).slice(0,80), wall:String(u.wall||(walls[0]&&walls[0].id)||"A").slice(0,8),
+      x:Math.max(0,Math.round(+u.x||0)), width, height:n0(u.height,2400), depth:n0(u.depth,600), plinth:Math.max(0,Math.round(+u.plinth||0)), topBox:Math.max(0,Math.round(+u.topBox||0)),
+      columns:cols, doors:{type:["hinged","sliding","none"].includes(dr.type)?dr.type:"hinged", count:Math.max(0,Math.min(12,Math.round(+dr.count||0))), material:String(dr.material||"").slice(0,60)}, notes:String(u.notes||"").slice(0,300)};
+  });
+  const arr = a => (Array.isArray(a)?a:[]).map(x=>String(x).slice(0,300)).slice(0,15);
+  if (!walls.length && units.length) walls.push({id:"A", name:"Wall A", length:Math.max(...units.map(u=>u.x+u.width))+200, height:Math.max(...units.map(u=>u.height))+50, features:[]});
+  units.forEach(u => { if (!walls.some(w=>w.id===u.wall)) u.wall = walls[0].id; });
+  return {summary:String(r.summary||"").slice(0,600), walls, units, assumptions:arr(r.assumptions), warnings:arr(r.warnings), questions:arr(r.questions)};
+}
+const LAYOUT_SCHEMA = `Return ONLY a JSON object. All sizes are whole millimetres.
+{
+ "summary": "2-3 sentences: the room and what goes where",
+ "walls": [{"id":"A","name":"Wall A (window wall)","length":3200,"height":2480,
+   "features":[{"type":"window|door|socket|switch|radiator|pipe|beam|skirting|light|other","x":mm from the wall's left end,"y":mm from the floor to the bottom of the feature,"w":mm,"h":mm,"note":"short"}]}],
+ "units": [{"id":"U1","name":"Fitted wardrobe","wall":"A","x":mm from the wall's left end,"width":2400,"height":2470,"depth":600,
+   "plinth":50,"topBox":400,
+   "columns":[{"width":600,"fill":"long hanging|double hanging|hanging over drawers|shelves|drawers|open shelves","drawers":0,"shelves":0}],
+   "doors":{"type":"hinged|sliding|none","count":4,"material":"short"},"notes":"short"}],
+ "assumptions": ["every size or choice you guessed"],
+ "warnings": ["problems on site that affect the build"],
+ "questions": ["what the carpenter must still measure or ask the client"]
+}
+Rules: column widths of a unit add up to its width; units fit on their wall and avoid doors, windows and radiators unless the notes say otherwise; plinth is the toe-kick height (0 if none); topBox is the height of the top storage box (0 if none); a hinged door is at most 600 mm wide; leave 10-20 mm for fillers against walls on fitted units.`;
+function closeUpOf(p, list){
+  if (!p.parent) return ""; const par = S.photos[p.parent]; if (!par) return "";
+  const m = (par.marks||[]).find(x=>x.id===p.markId), k = list.indexOf(par);
+  return ` (close-up of the ${m && m.t==="note" ? "note" : "warning"} "${m && m.text || ""}"${k>=0?` on photo ${k+1}`:""})`;
+}
+function marksText(p, list){
+  const ms = p.marks||[]; if (!ms.length) return "  (no marks)";
+  return ms.map(m => {
+    if (m.t==="dim"){ const dx = Math.abs(m.x2-m.x1)*(p.w||4), dy = Math.abs(m.y2-m.y1)*(p.h||3); const dir = dy < dx*0.35 ? "horizontal" : dx < dy*0.35 ? "vertical" : "diagonal"; return `  - size, ${dir} line: ${m.text||"(no value)"}`; }
+    if (m.t==="arrow") return `  - arrow: ${m.text||"(no text)"}`;
+    if (m.t==="warn" || m.t==="note"){ const ds = list && m.id ? list.filter(q=>q.parent===p.id && q.markId===m.id).map(q=>list.indexOf(q)+1) : []; return `  - ${m.t==="warn"?"WARNING":"note"}: ${m.text||""}${ds.length?` (close-up: photo ${ds.join(", ")})`:""}`; }
+    return "  - freehand drawing";
+  }).join("\n");
+}
+function layoutPrompt(photos, change, all){
+  all = all || photos;
+  const j = job(), L0 = layoutDoc();
+  let s = `You help a self-employed carpenter in Spain who builds fitted wardrobes and furniture. From a site survey, draw a first layout of the room's walls and the furniture to build. Write in English; keep names the carpenter wrote.\n\nJob: ${j.client||""} · ${j.title||""}\nRequirements:\n${(j.requirements||"(none)").slice(0,4000)}\n\nSurvey notes:\n${(j.surveyNotes||"(none)").slice(0,4000)}\n\n`;
+  s += photos.length ? `There are ${photos.length} photos attached, in this order. The carpenter drew on them: yellow lines with end ticks are measured sizes with their value, red triangles are warnings, white dots are notes, blue arrows point at things.\n` : "No photos.\n";
+  photos.forEach((p,i) => { s += `Photo ${i+1}: "${p.title||""}"${closeUpOf(p, all)}\n${marksText(p, all)}\n`; });
+  if (change && L0 && L0.layout) s += `\nThis is the current layout:\n${JSON.stringify(L0.layout)}\n\nChange it as the carpenter asks, keep everything else: "${change}"\n`;
+  s += `\n${LAYOUT_SCHEMA}`;
+  return s;
+}
+async function makeLayout(change){
+  const sfn = typeof sampleFn !== "undefined" ? sampleFn : null;
+  if (!sfn){ layStatus("Claude isn't available here. Open the tracker from its claude.ai link.", true); return; }
+  const j = job(); if (!j) return;
+  const ps = surveyOrder();
+  if (!ps.length && !(j.surveyNotes||"").trim() && !(j.requirements||"").trim()){ layStatus("Add a photo or some survey notes first.", true); return; }
+  $("layMake").disabled = true; $("layRevise").disabled = true; $("layStop").hidden = false; LAY.ctl = new AbortController();
+  const jid = cur;
+  try {
+    let images = [], useP = [];
+    if (ps.length){
+      let lim = null; try { lim = await sfn.limits(); } catch(e){}
+      const max = lim && lim.images ? lim.images.maxCount : 0;
+      useP = ps.slice(0, Math.max(0, Math.min(max, 8)));
+      layStatus(useP.length ? `Preparing ${useP.length} photo${useP.length>1?"s":""}…` : "Photos can't be sent from this view; using your notes and marks only.");
+      for (const p of useP){ try { images.push(await toBlob(await renderMarked(p, 1500), 0.82)); } catch(e){} }
+      if (images.length < useP.length) useP = useP.slice(0, images.length);
+    }
+    const rest = ps.slice(useP.length);
+    const prompt = layoutPrompt(useP, change, ps) + (rest.length ? "\n\nMore photos (marks only, images not attached):\n" + rest.map(p=>`Photo ${ps.indexOf(p)+1}: "${p.title||""}"${closeUpOf(p, ps)}\n${marksText(p, ps)}`).join("\n") : "");
+    layStatus(change ? "Claude is updating the layout. About a minute…" : "Claude is looking at the photos and drawing the layout. About a minute…");
+    const opts = {signal: LAY.ctl.signal, modelTier:"default"}; if (images.length) opts.images = images;
+    if (change) opts.cache = false;
+    const raw = await sfn.json(prompt, opts);
+    const lay = cleanLayout(raw);
+    if (!lay || !lay.units.length && !lay.walls.length) throw {code:"invalid_json"};
+    await put(subPath("layouts", jid), "current", {layout: lay, created: new Date().toISOString(), photos: ps.length, change: change || null});
+    layStatus(""); if (change) $("layChange").value = ""; toast(change ? "Layout updated" : "Layout drafted");
+  } catch(e){
+    const c = e && e.code;
+    layStatus(c==="cancelled" ? "Stopped." : c==="not_granted" ? "Claude wasn't allowed to help here." : c==="rate_limited" ? "Too many requests just now. Try again in a minute." : c==="invalid_json" ? "Claude's answer couldn't be drawn. Try again." : c==="image_rejected" ? "A photo couldn't be sent. Try again." : "Something went wrong. Try again.", c!=="cancelled");
+  } finally { $("layMake").disabled = false; $("layRevise").disabled = false; $("layStop").hidden = true; }
+}
+function layStatus(m, err){ $("layStatus").textContent = m; $("layStatus").classList.toggle("err", !!err); }
+$("layMake").onclick = () => makeLayout(null);
+$("layRevise").onclick = () => { const c = $("layChange").value.trim(); if (!c){ toast("Write what should change."); return; } makeLayout(c); };
+$("layStop").onclick = () => { if (LAY.ctl) LAY.ctl.abort(); };
+
+const mm = v => numIn.format(Math.round(v));
+function wallSvg(w, units, forExport){
+  const pad = 260, W = w.length, H = w.height, vbW = W + pad*2, vbH = H + pad*2 + 120;
+  const X = x => pad + x, Y = y => pad + H - y;
+  const fsz = Math.max(60, Math.round(Math.max(W,H)/42));
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW} ${vbH}" class="lay-svg" role="img" aria-label="${esc(w.name)} elevation">`;
+  if (forExport) s += `<style>.wall{fill:none;stroke:#666;stroke-width:6}.floor{stroke:#222;stroke-width:8}.feat{fill:#f1f1ee;stroke:#a86d12;stroke-width:5;stroke-dasharray:24 14}.unit{fill:#f6efe5;stroke:#8a6233;stroke-width:8}.div{stroke:#8a6233;stroke-width:5}.inner{stroke:#888;stroke-width:4}.rail{stroke:#2c5a4d;stroke-width:8;stroke-linecap:round}.drw{fill:#fff;stroke:#888;stroke-width:4}.dim{stroke:#888;stroke-width:3}text{fill:#1b2420;font-family:Arial,sans-serif}.tlab{fill:#5b6862}.tfeat{fill:#a86d12}</style><rect width="100%" height="100%" fill="#fff"/>`;
+  s += `<rect class="wall" x="${X(0)}" y="${Y(H)}" width="${W}" height="${H}"/><line class="floor" x1="${X(-120)}" y1="${Y(0)}" x2="${X(W+120)}" y2="${Y(0)}"/>`;
+  w.features.forEach(f => { s += `<rect class="feat" x="${X(f.x)}" y="${Y(f.y+f.h)}" width="${f.w}" height="${f.h}"/><text class="tfeat" x="${X(f.x+f.w/2)}" y="${Y(f.y+f.h/2)}" font-size="${fsz*0.8}" text-anchor="middle" dominant-baseline="middle">${esc(f.type)}${f.note?": "+esc(f.note):""}</text>`; });
+  units.forEach(u => {
+    const ux = u.x, top = u.height, pl = u.plinth, tb = u.topBox;
+    s += `<rect class="unit" x="${X(ux)}" y="${Y(top)}" width="${u.width}" height="${top}"/>`;
+    if (pl) s += `<line class="div" x1="${X(ux)}" y1="${Y(pl)}" x2="${X(ux+u.width)}" y2="${Y(pl)}"/>`;
+    if (tb) s += `<line class="div" x1="${X(ux)}" y1="${Y(top-tb)}" x2="${X(ux+u.width)}" y2="${Y(top-tb)}"/>`;
+    let cx = ux; const bodyTop = top - tb, bodyBot = pl;
+    u.columns.forEach((c, ci) => {
+      if (ci > 0) s += `<line class="div" x1="${X(cx)}" y1="${Y(bodyTop)}" x2="${X(cx)}" y2="${Y(bodyBot)}"/>`;
+      const x0 = cx + 30, x1 = cx + c.width - 30, f = c.fill.toLowerCase(); let floorY = bodyBot;
+      if (c.drawers > 0 || /drawer/.test(f)){
+        const nd = c.drawers || 3, dh = 164;
+        for (let k=0; k<nd; k++) s += `<rect class="drw" x="${X(x0)}" y="${Y(bodyBot+(k+1)*dh)}" width="${x1-x0}" height="${dh-12}"/>`;
+        floorY = bodyBot + nd*dh;
+      }
+      if (/double/.test(f)){ const mid = floorY + (bodyTop-floorY)/2; s += `<line class="rail" x1="${X(x0)}" y1="${Y(bodyTop-80)}" x2="${X(x1)}" y2="${Y(bodyTop-80)}"/><line class="inner" x1="${X(x0-25)}" y1="${Y(mid)}" x2="${X(x1+25)}" y2="${Y(mid)}"/><line class="rail" x1="${X(x0)}" y1="${Y(mid-80)}" x2="${X(x1)}" y2="${Y(mid-80)}"/>`; }
+      else if (/hang/.test(f)){ s += `<line class="rail" x1="${X(x0)}" y1="${Y(bodyTop-80)}" x2="${X(x1)}" y2="${Y(bodyTop-80)}"/>`; }
+      else { const ns = c.shelves || Math.max(2, Math.floor((bodyTop-floorY)/350)-1); for (let k=1;k<=ns;k++){ const yy = floorY + (bodyTop-floorY)*k/(ns+1); s += `<line class="inner" x1="${X(x0-25)}" y1="${Y(yy)}" x2="${X(x1+25)}" y2="${Y(yy)}"/>`; } }
+      s += `<text class="tlab" x="${X(cx+c.width/2)}" y="${Y(bodyTop-260)}" font-size="${Math.min(fsz*0.7, c.width/Math.max(6,c.fill.length)*1.7)}" text-anchor="middle">${esc(c.fill)}</text>`;
+      s += `<text x="${X(cx+c.width/2)}" y="${Y(-90)}" font-size="${fsz*0.75}" text-anchor="middle">${mm(c.width)}</text>`;
+      cx += c.width;
+    });
+    s += `<text x="${X(ux+u.width/2)}" y="${Y(top)-fsz*0.5}" font-size="${fsz}" font-weight="700" text-anchor="middle">${esc(u.id)} · ${mm(u.width)} × ${mm(u.height)} × ${mm(u.depth)}</text>`;
+  });
+  s += `<line class="dim" x1="${X(0)}" y1="${pad*0.45}" x2="${X(W)}" y2="${pad*0.45}"/><text x="${X(W/2)}" y="${pad*0.45 - 16}" font-size="${fsz}" text-anchor="middle">${esc(w.name)} · ${mm(W)} mm</text>`;
+  s += `<line class="dim" x1="${pad*0.5}" y1="${Y(0)}" x2="${pad*0.5}" y2="${Y(H)}"/><text x="${pad*0.5 - 18}" y="${Y(H/2)}" font-size="${fsz}" text-anchor="middle" transform="rotate(-90 ${pad*0.5 - 18} ${Y(H/2)})">${mm(H)}</text>`;
+  return s + `</svg>`;
+}
+function renderLayout(){
+  const L0 = layoutDoc(), out = $("layOut");
+  const sfnOk = typeof sampleFn !== "undefined" && !!sampleFn;
+  $("layMake").hidden = !sfnOk && !L0;
+  if (!L0 || !L0.layout){ out.innerHTML = ""; $("layTools").hidden = true; $("layWhen").textContent = ""; $("layMake").textContent = "Draft layout with Claude"; return; }
+  const key = (L0.created||"") + (cur||"");
+  $("layMake").textContent = "Draft again from the photos";
+  $("layWhen").textContent = L0.created ? "Drafted " + fmtDate(L0.created.slice(0,10)) : "";
+  $("layTools").hidden = false; ccFill();
+  if (out.dataset.key === key) return; out.dataset.key = key;
+  const L = L0.layout, list = (t, a, cls) => a.length ? `<div><h3>${t}</h3><ul class="blist ${cls||""}">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+  out.innerHTML = (L.summary?`<p style="margin:0">${esc(L.summary)}</p>`:"") +
+    L.walls.map(w => `<div class="lay-wall"><h3>${esc(w.name)}</h3><div class="svgwrap">${wallSvg(w, L.units.filter(u=>u.wall===w.id), false)}</div></div>`).join("") +
+    (L.units.length ? `<div class="svgwrap"><table class="utable"><thead><tr><th>Unit</th><th>Wall</th><th class="n">W × H × D mm</th><th>Inside</th><th>Doors</th></tr></thead><tbody>${L.units.map(u=>`<tr><td><b>${esc(u.id)}</b> ${esc(u.name)}${u.notes?`<div class="note">${esc(u.notes)}</div>`:""}</td><td>${esc(u.wall)}</td><td class="n">${mm(u.width)} × ${mm(u.height)} × ${mm(u.depth)}</td><td>${u.columns.map(c=>`${mm(c.width)}: ${esc(c.fill)}${c.drawers?` (${c.drawers} drawers)`:""}`).join("<br>")}</td><td>${u.doors.type==="none"?"none":`${u.doors.count||""} ${esc(u.doors.type)}${u.doors.material?`, ${esc(u.doors.material)}`:""}`}</td></tr>`).join("")}</tbody></table></div>` : "") +
+    list("Warnings", L.warnings, "neg") + list("Still to measure or ask", L.questions) + list("Claude assumed", L.assumptions);
+}
+
+// ---------- 3D model, cut list and exports ----------
+const T_BOARD = 16, T_DOOR = 19, T_BACK = 4;
+function unitParts(u, w){
+  // x along the wall, y out from the wall, z up; mm. Returns boxes {name, part, x,y,z, dx,dy,dz, mat, cut}
+  const P = []; const D = u.depth, doors = u.doors.type !== "none", cd = doors ? D - T_DOOR - 2 : D;
+  const x0 = u.x, pl = u.plinth, H = u.height, tb = u.topBox, W = u.width;
+  const add = (part, x,y,z,dx,dy,dz, mat, cut) => { if (dx>0&&dy>0&&dz>0) P.push({part, x,y,z,dx,dy,dz, mat, cut: cut!==false}); };
+  const ch = H - pl;
+  add("Side left", x0, 0, pl, T_BOARD, cd, ch, "Carcass 16");
+  add("Side right", x0+W-T_BOARD, 0, pl, T_BOARD, cd, ch, "Carcass 16");
+  add("Bottom", x0+T_BOARD, 0, pl, W-2*T_BOARD, cd, T_BOARD, "Carcass 16");
+  add("Top", x0+T_BOARD, 0, H-T_BOARD, W-2*T_BOARD, cd, T_BOARD, "Carcass 16");
+  add("Back", x0+T_BOARD, -T_BACK, pl+T_BOARD, W-2*T_BOARD, T_BACK, ch-2*T_BOARD, "Back 4");
+  if (pl) add("Plinth", x0, cd-60, 0, W, T_BOARD, pl, "Carcass 16");
+  const bodyTop = tb ? H - tb : H - T_BOARD, bodyBot = pl + T_BOARD;
+  if (tb) add("Top box shelf", x0+T_BOARD, 0, H-tb, W-2*T_BOARD, cd, T_BOARD, "Carcass 16");
+  let cx = x0;
+  u.columns.forEach((c, ci) => {
+    const left = ci === 0 ? x0 + T_BOARD : cx + T_BOARD/2, right = ci === u.columns.length-1 ? x0 + W - T_BOARD : cx + c.width - T_BOARD/2;
+    if (ci > 0) add("Divider", cx - T_BOARD/2, 0, bodyBot, T_BOARD, cd, bodyTop - bodyBot, "Carcass 16");
+    const iw = right - left, f = c.fill.toLowerCase(); let floor = bodyBot;
+    if (c.drawers > 0 || /drawer/.test(f)){ const nd = c.drawers || 3, dh = nd*164; add(`Drawer unit ${nd} drawers`, left+2, 2, floor, iw-4, Math.min(cd-4, 550), dh, "Drawer unit", false); floor += dh; add("Shelf over drawers", left, 0, floor, iw, cd, T_BOARD, "Carcass 16"); floor += T_BOARD; }
+    if (/double/.test(f)){ const mid = floor + (bodyTop-floor)/2; add("Shelf", left, 0, mid, iw, cd, T_BOARD, "Carcass 16"); add("Hanging rail", left, cd/2-8, bodyTop-80, iw, 15, 30, "Rail", false); add("Hanging rail", left, cd/2-8, mid-80, iw, 15, 30, "Rail", false); }
+    else if (/hang/.test(f)) add("Hanging rail", left, cd/2-8, bodyTop-80, iw, 15, 30, "Rail", false);
+    else { const ns = c.shelves || Math.max(2, Math.floor((bodyTop-floor)/350)-1); for (let k=1;k<=ns;k++) add("Shelf", left, 0, floor + (bodyTop-floor)*k/(ns+1), iw, cd-20, T_BOARD, "Carcass 16"); }
+    cx += c.width;
+  });
+  if (doors){
+    const n = u.doors.count || Math.max(1, Math.round(W/600)), gap = 3, dzH = H - pl - gap;
+    if (u.doors.type === "sliding"){ const dw = W/n + 25; for (let k=0;k<n;k++) add("Sliding door", x0 + k*(W-dw)/Math.max(1,n-1), cd + 2 + (k%2)*(T_DOOR+6), pl, dw, T_DOOR, dzH, "Door 19"); }
+    else { const dw = (W - gap*(n+1))/n; for (let k=0;k<n;k++) add("Door", x0 + gap + k*(dw+gap), cd + 2, pl + gap, dw, T_DOOR, dzH - gap, "Door 19"); }
+  }
+  return P.map(p => Object.assign(p, {unit:u.id}));
+}
+function allParts(L){ return L.units.flatMap(u => unitParts(u, L.walls.find(w=>w.id===u.wall))); }
+function wallOffset(L){ const o = {}; let x = 0; L.walls.forEach(w => { o[w.id] = x; x += w.length + 1000; }); return o; }
+function boxTris(b, off){
+  const x = b.x + off, y = b.y, z = b.z, X = x + b.dx, Y = y + b.dy, Z = z + b.dz;
+  const v = [[x,y,z],[X,y,z],[X,Y,z],[x,Y,z],[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]];
+  const f = [[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]];
+  return {v, f};
+}
+function makeStl(L){
+  const off = wallOffset(L); let s = "solid layout\n";
+  allParts(L).forEach(b => { const u = L.units.find(q=>q.id===b.unit); const {v,f} = boxTris(b, off[u.wall]||0);
+    f.forEach(t => { const a=v[t[0]], c=v[t[1]], d=v[t[2]]; const ux=c[0]-a[0], uy=c[1]-a[1], uz=c[2]-a[2], vx=d[0]-a[0], vy=d[1]-a[1], vz=d[2]-a[2]; let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx; const l=Math.hypot(nx,ny,nz)||1;
+      s += ` facet normal ${(nx/l).toFixed(4)} ${(ny/l).toFixed(4)} ${(nz/l).toFixed(4)}\n  outer loop\n` + [a,c,d].map(p=>`   vertex ${p[0].toFixed(1)} ${p[1].toFixed(1)} ${p[2].toFixed(1)}\n`).join("") + `  endloop\n endfacet\n`; }); });
+  return s + "endsolid layout\n";
+}
+function makeDae(L){
+  const off = wallOffset(L), parts = allParts(L), xe = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]));
+  const COL = {"Carcass 16":"0.93 0.91 0.86", "Back 4":"0.85 0.84 0.80", "Door 19":"0.80 0.66 0.48", "Drawer unit":"0.95 0.95 0.95", "Rail":"0.6 0.6 0.62"};
+  const mats = Object.keys(COL);
+  let geo = "", nodes = "";
+  parts.forEach((b,i) => {
+    const u = L.units.find(q=>q.id===b.unit), {v,f} = boxTris(b, off[u.wall]||0);
+    geo += `<geometry id="g${i}"><mesh><source id="g${i}p"><float_array id="g${i}pa" count="24">${v.map(p=>p.map(n=>n.toFixed(1)).join(" ")).join(" ")}</float_array><technique_common><accessor source="#g${i}pa" count="8" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source><vertices id="g${i}v"><input semantic="POSITION" source="#g${i}p"/></vertices><triangles material="m${mats.indexOf(b.mat)}" count="12"><input semantic="VERTEX" source="#g${i}v" offset="0"/><p>${f.flat().join(" ")}</p></triangles></mesh></geometry>`;
+  });
+  L.units.forEach(u => {
+    nodes += `<node id="${xe(u.id)}" name="${xe(u.id+" "+u.name)}">`;
+    parts.forEach((b,i) => { if (b.unit !== u.id) return; const mi = mats.indexOf(b.mat); nodes += `<node name="${xe(b.part)}"><instance_geometry url="#g${i}"><bind_material><technique_common><instance_material symbol="m${mi}" target="#mat${mi}"/></technique_common></bind_material></instance_geometry></node>`; });
+    nodes += `</node>`;
+  });
+  return `<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1"><asset><contributor><authoring_tool>Job Tracker</authoring_tool></contributor><created>${new Date().toISOString()}</created><modified>${new Date().toISOString()}</modified><unit name="millimeter" meter="0.001"/><up_axis>Z_UP</up_axis></asset>
+<library_effects>${mats.map((m,i)=>`<effect id="fx${i}"><profile_COMMON><technique sid="t"><lambert><diffuse><color>${COL[m]} 1</color></diffuse></lambert></technique></profile_COMMON></effect>`).join("")}</library_effects>
+<library_materials>${mats.map((m,i)=>`<material id="mat${i}" name="${xe(m)}"><instance_effect url="#fx${i}"/></material>`).join("")}</library_materials>
+<library_geometries>${geo}</library_geometries>
+<library_visual_scenes><visual_scene id="scene">${nodes}</visual_scene></library_visual_scenes><scene><instance_visual_scene url="#scene"/></scene></COLLADA>`;
+}
+function cutList(L){
+  const rows = {}; const key = (u,part,mat,l,w,t) => [u,part,mat,l,w,t].join("|");
+  allParts(L).forEach(b => {
+    if (!b.cut){ const k = key(b.unit, b.part, b.mat, "", "", ""); rows[k] = rows[k] || {u:b.unit, part:b.part, mat:b.mat, l:"", w:"", t:"", q:0, buy:true}; rows[k].q++; return; }
+    const dims = [b.dx, b.dy, b.dz].map(n=>Math.round(n)).sort((a,c)=>c-a); const t = dims[2], l = dims[0], w = dims[1];
+    const k = key(b.unit, b.part, b.mat, l, w, t); rows[k] = rows[k] || {u:b.unit, part:b.part, mat:b.mat, l, w, t, q:0}; rows[k].q++;
+  });
+  const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
+  const lines = [["Unit","Part","Material","Length mm","Width mm","Thickness mm","Qty","Note"].join(";")];
+  Object.values(rows).forEach(r => lines.push([q(r.u), q(r.part), q(r.mat), r.l, r.w, r.t, r.q, q(r.buy ? "buy, not cut" : "")].join(";")));
+  return "\ufeff" + lines.join("\n");
+}
+function exportSvg(L){
+  const parts = L.walls.map(w => wallSvg(w, L.units.filter(u=>u.wall===w.id), true));
+  // stack the walls vertically in one SVG
+  let y = 0, inner = "", maxW = 0;
+  parts.forEach(s => { const m = s.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/); const w = +m[1], h = +m[2]; maxW = Math.max(maxW, w); inner += `<g transform="translate(0 ${y})">${s.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</g>`; y += h + 100; });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxW} ${y}" width="${Math.round(maxW/5)}" height="${Math.round(y/5)}">${inner}</svg>`;
+}
+function loadScriptOnce(src){ return new Promise((res,rej)=>{ if (document.querySelector(`script[src="${src}"]`) && window.JSZip) return res(); const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("load")); document.head.appendChild(s); }); }
+function curLayout(){ const L0 = layoutDoc(); return L0 && L0.layout; }
+$("laySvg").onclick = () => { const L = curLayout(); if (L) offerFile(`${slug(job().client)}-layout-${todayIso()}.svg`, exportSvg(L), "image/svg+xml"); };
+$("layCsv").onclick = () => { const L = curLayout(); if (L) offerFile(`${slug(job().client)}-cut-list-${todayIso()}.csv`, cutList(L), "text/csv"); };
+$("layZip").onclick = async () => {
+  const L = curLayout(); if (!L) return;
+  $("layZip").disabled = true;
+  try {
+    await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
+    const z = new window.JSZip(), j = job();
+    z.file("layout.dae", makeDae(L)); z.file("layout.stl", makeStl(L)); z.file("layout.svg", exportSvg(L));
+    z.file("cut-list.csv", cutList(L)); z.file("layout.json", JSON.stringify({job:{client:j.client, title:j.title}, layout:L}, null, 1));
+    z.file("README.txt", `${j.client} · ${j.title}\nDraft layout from the Job Tracker, ${todayIso()}. Sizes in millimetres. Check every size before ordering.\n\nSketchUp Pro / Go (desktop): File > Import > layout.dae. Each unit comes in as its own group.\nSketchUp Free (web): Open model / Import > layout.stl, choose Millimeters.\nWalls are placed one after another along the red axis, 1 m apart.\n\ncut-list.csv: draft panel list (carcass 16 mm, doors 19 mm, back 4 mm). Open it in Excel or Google Sheets, or bring it into the Alfaro cutting software.\nlayout.svg: the wall drawings.\n`);
+    const blob = await z.generateAsync({type:"blob", compression:"DEFLATE"});
+    let dl = null; try { dl = await window.claude.use("downloads"); } catch(e){}
+    if (!dl){ toast("Saving files isn't available here."); return; }
+    try { await dl.save({filename:`${slug(j.client)}-sketchup-${todayIso()}.zip`, data: blob}); toast("Saved"); } catch(e){ if (!(e && e.code==="declined")) toast("The file could not be saved."); }
+  } catch(e){ toast("Could not build the file. Check your connection and try again."); }
+  finally { $("layZip").disabled = false; }
+};
+
+// ---------- CorteCloud piece list ----------
+const CC_F = ["carcass","door","back","edge","doorEdge","grain"];
+const CC_ID = {carcass:"ccCarcass", door:"ccDoor", back:"ccBack", edge:"ccEdge", doorEdge:"ccDoorEdge", grain:"ccGrain"};
+function ccRead(){ const o = {}; CC_F.forEach(k => o[k] = $(CC_ID[k]).value.trim()); return o; }
+function ccFill(){ const j = job(); const c = (j && j.cc) || {}; CC_F.forEach(k => { const el = $(CC_ID[k]); if (document.activeElement !== el) el.value = c[k] || ""; }); ccPreview(); }
+let ccTimer = null;
+function ccSaveSoon(){ clearTimeout(ccTimer); ccTimer = setTimeout(async () => { const j = job(); if (!j) return; const d = jobData(j); d.cc = ccRead(); try { await put("jobs", cur, d); } catch(e){} }, 800); ccPreview(); }
+CC_F.forEach(k => { $(CC_ID[k]).addEventListener("input", ccSaveSoon); $(CC_ID[k]).addEventListener("change", ccSaveSoon); });
+function ccRows(L, c){
+  const groups = {};
+  allParts(L).forEach(b => {
+    if (!b.cut) return;
+    const dims = [b.dx, b.dy, b.dz].map(n=>Math.round(n)).sort((a,z)=>z-a); const l = dims[0], w = dims[1];
+    const isDoor = /^Door/.test(b.mat), isBack = /^Back/.test(b.mat);
+    if (isBack && !c.back) return;
+    const mat = isDoor ? (c.door || c.carcass) : isBack ? c.back : c.carcass;
+    const eb = isDoor ? (c.doorEdge || c.edge) : c.edge;
+    const e = isBack ? ["","","",""] : isDoor ? [eb, eb, eb, eb] : (/Plinth/.test(b.part) ? [eb,"","",""] : [eb,"","",""]);
+    const u = (L.units.find(x=>x.id===b.unit)||{}).name || b.unit;
+    const ES = {"Side left":"lateral","Side right":"lateral","Bottom":"base","Top":"techo","Back":"fondo","Plinth":"zócalo","Top box shelf":"estante","Divider":"división","Shelf over drawers":"estante","Shelf":"estante","Door":"puerta","Sliding door":"puerta corredera"};
+    const fn = ES[b.part] || b.part.toLowerCase();
+    const k = [l,w,fn,mat,e.join("/"),u].join("|");
+    groups[k] = groups[k] || {q:0, l, w, fn, e, mat, comp: u};
+    groups[k].q++;
+  });
+  return Object.values(groups).map(g => [g.q, g.l, g.w, g.fn, g.e[0], g.e[1], g.e[2], g.e[3], g.mat, g.comp, c.grain || ""]);
+}
+function ccPreview(){
+  const L = curLayout(), box = $("ccPrev"); if (!box) return;
+  if (!L){ box.innerHTML = ""; return; }
+  const rows = ccRows(L, ccRead()), n = rows.reduce((a,r)=>a+r[0],0);
+  const H = ["Cant.","Largo","Ancho","Función","Tap. L1","L2","A1","A2","Material","Complemento","Ign. veta"];
+  box.innerHTML = `<div class="note" style="margin:0 0 4px">${rows.length} lines, ${n} pieces${ccRead().carcass ? "" : " · type the carcass board name first"}</div><table><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(v=>`<td>${esc(String(v))}</td>`).join("")}</tr>`).join("")}</table>`;
+}
+function ccText(){ const L = curLayout(); if (!L) return ""; return ccRows(L, ccRead()).map(r => r.map(v => String(v).replace(/[\t\n]/g," ")).join("\t")).join("\n"); }
+async function copyText(t){
+  try { if (navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(t); return true; } } catch(e){}
+  try { const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, t.length); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch(e){ return false; }
+}
+$("ccCopy").onclick = async () => {
+  if (!ccRead().carcass){ toast("Type the carcass board name first."); $("ccCarcass").focus(); return; }
+  const t = ccText(); if (!t) return;
+  toast(await copyText(t) ? "Copied. Paste it in CorteCloud › Importar piezas › Pegar." : "Couldn't copy here. Use Save as .csv instead.");
+};
+$("ccFile").onclick = () => { const L = curLayout(); if (!L) return; const c = ccRead(); const q = v => `"${String(v).replace(/"/g,'""')}"`;
+  const head = ["Cantidad","Largo","Ancho","Función","Tapacanto L1","Tapacanto L2","Tapacanto A1","Tapacanto A2","Material","Complemento","Ignorar la veta"];
+  offerFile(`${slug(job().client)}-cortecloud-${todayIso()}.csv`, "\ufeff" + [head.map(q).join(";")].concat(ccRows(L, c).map(r=>r.map(q).join(";"))).join("\n"), "text/csv"); };
+
+// ---------- helpers ----------
+function armDelete(btn, fn, armedText){
+  btn.dataset.label = btn.textContent;
+  btn.addEventListener("click", async () => {
+    if (btn.classList.contains("armed")){ disarm(btn); try { await fn(); } catch(e){} return; }
+    btn.classList.add("armed"); btn.textContent = armedText || "Tap again to delete";
+    clearTimeout(btn._t); btn._t = setTimeout(()=>disarm(btn), 4000);
+  });
+}
+function disarm(btn){ btn.classList.remove("armed"); if (btn.dataset.label) btn.textContent = btn.dataset.label; clearTimeout(btn._t); }
+let toastT;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true, 2800); }
+
+// boot
+resetCostForm(); resetHourForm(); resetPayForm(); tickTimer();
+showView(tab);
+window.__blobReady.then(init, init);
+// ---------- Google Drive sync ----------
+DRV.setup({snapshotFor, photosFor, renderMarked, toBlob, toast, jobs: () => S.jobs, slug});
+function snapshotFor(jid){
+  const one = col => Object.entries(L[subPath(col, jid)]||{}).map(([id,d]) => Object.assign({id}, d));
+  return {app:"job-tracker", version:1, exportedAt:new Date().toISOString(), job:Object.assign({}, L.jobs[jid]), tasks:one("tasks"), costs:one("costs"), hours:one("hours"), payments:one("payments"), photos:one("photos"), layouts:one("layouts")};
+}
+function photosFor(jid){ return Object.entries(L[subPath("photos", jid)]||{}).map(([id,d]) => Object.assign({id}, d)); }
+})();
+</script>
+
+
+</body>
+</html>
