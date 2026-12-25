@@ -20,6 +20,7 @@ rep('(async () => { try { if (window.claude && window.claude.use) assetsApi = aw
 rep("const cv = scaleToCanvas(im, 2400); doc.w = cv.width; doc.h = cv.height;", "const cv = scaleToCanvas(im, 1600); doc.w = cv.width; doc.h = cv.height;")
 rep("const up = await assetsApi.upload(await toBlob(cv, 0.85));", "const up = await assetsApi.upload(await toBlob(cv, 0.8)); cv.width = cv.height = 1;")
 rep('<span class="status" id="syncStatus">Connecting…</span>', '<span class="status" id="syncStatus">Connecting…</span> <span class="status" id="drvBadge" style="--c:var(--warn)" hidden></span>')
+rep("Start with the client's name, or let Claude read the quote or project document for you.", "Start with the client's name. Everything stays on this iPad until you sync it to Google Drive.")
 # --- init: wait for photos, iPad wording ---
 rep('''    b.innerHTML = "<b>Saved on this device only.</b> Open the tracker from its claude.ai link while signed in to keep it in sync between your phone and computer.";''',
     '''    b.innerHTML = "<b>Saved on this iPad.</b> Works without internet. When you have Wi-Fi, use <b>Sync to Google Drive</b> in Job details.";''')
