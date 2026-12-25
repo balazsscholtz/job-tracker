@@ -292,14 +292,14 @@ var DRV = (function(){
   }
   function hash(s){ var h = 0; for (var i = 0; i < s.length; i++){ h = (h * 31 + s.charCodeAt(i)) | 0; } return h; }
   function syncAll(){
-    if (busy) return;
-    if (!url()){ state("Sync isn't set up yet. Open Setup below."); return; }
-    if (!navigator.onLine){ state("No internet right now. Your jobs are safe on the iPad. Sync when you're on Wi-Fi."); return; }
+    if (busy) return Promise.resolve(false);
+    if (!url()){ state("Sync isn't set up yet. Open Setup below."); H.toast("Drive sync isn't set up yet (Job details › Sync)."); return Promise.resolve(false); }
+    if (!navigator.onLine){ state("No internet right now. Your jobs are safe on the iPad. Sync when you're on Wi-Fi."); return Promise.resolve(false); }
     busy = true; var btn = $("drvSync"); if (btn) btn.disabled = true;
     var jobs = H.jobs(), ids = Object.keys(jobs), done = sent(), total = 0, chain = Promise.resolve();
     state("Syncing…");
     ids.forEach(function(id){ chain = chain.then(function(){ state("Syncing " + clean(jobs[id].client) + "…"); return syncJob(id, jobs[id], done).then(function(n){ total += n; }); }); });
-    chain.then(function(){
+    return chain.then(function(){
       lsSet(KEY_LAST, new Date().toISOString());
       state((ids.length === 1 ? "Your job is" : "All " + ids.length + " jobs are") + " in Drive" + (total ? " (" + total + " photo" + (total > 1 ? "s" : "") + " sent)" : "") + ". " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}));
       H.toast("Synced to Google Drive"); paintBadge();
@@ -623,7 +623,7 @@ var DRV = (function(){
     </div>
     <div class="card" id="layCard">
       <div class="toolbar"><h2 class="grow">Layout draft</h2><span class="note" id="layWhen"></span></div>
-      <p class="note" style="margin:0" id="layIntro">Claude reads your marked-up photos, survey notes and requirements and draws a first layout of each wall with the furniture. Check every size before you use it.</p>
+      <p class="note" style="margin:0" id="layIntro">Sends this job to your Drive and asks Claude for a layout: a black-and-white line drawing of each wall with your sizes, a 3D view and suggestions for the client. Claude works on it from your laptop and sends it to your phone.</p><label class="f">Anything Claude should know? (optional)<input id="reqNote" placeholder="e.g. client wants drawers on the left, mirror door"></label><div class="actions"><button class="btn" id="reqLay">Ask Claude for a layout</button><span class="note" id="reqState" style="margin:0"></span></div>
       <div class="actions"><button class="btn" id="layMake">Draft layout with Claude</button><button class="btn ghost" id="layStop" hidden>Stop</button></div>
       <div class="ai-status" id="layStatus"></div>
       <div id="layOut" class="view" style="gap:14px"></div>
@@ -1692,11 +1692,12 @@ function buildEditor(){
   $("edCUList").addEventListener("click", async e => { const b = e.target.closest("[data-cu]"); if (!b) return; const d = S.photos[b.dataset.cu]; if (!d) return; if (await keepAndLeave()) openEditor(d); });
   $("edBack").onclick = async () => { const par = ED.p && S.photos[ED.p.parent]; if (!par) return; if (await keepAndLeave()) openEditor(par); };
   const cv = $("edCv");
+  cv.addEventListener("touchend", () => { if (ED.wantFocus && !$("edPanel").hidden){ ED.wantFocus = false; $("edText").focus(); } });
   cv.addEventListener("pointerdown", edDown); cv.addEventListener("pointermove", edMove);
   cv.addEventListener("pointerup", edUp); cv.addEventListener("pointercancel", edUp);
   window.addEventListener("resize", () => { if (!ED.el.hidden) edDraw(); });
 }
-const HINTS = {dim:"Drag along what you measured, then type the size", arrow:"Drag an arrow, then add a word if you like", note:"Tap where the note goes", warn:"Tap the problem: socket, pipe, beam, uneven floor…", pen:"Draw freely with your finger or pencil", move:"Tap a mark to edit it, drag to move it"};
+const HINTS = {dim:"Drag along what you measured, then type the number. Drag an end to adjust it, tap the line to change the size", arrow:"Drag an arrow, then add a word if you like", note:"Tap where the note goes", warn:"Tap the problem: socket, pipe, beam, uneven floor…", pen:"Draw freely with your finger or pencil", move:"Tap a mark to edit it, drag to move it"};
 function setTool(t){ ED.tool = t; ED.sel = -1; ED.el.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.tool===t))); $("edHint").textContent = HINTS[t]; closePanel(); edDraw(); }
 async function openEditor(p){
   if (!ED.el) buildEditor();
@@ -1749,12 +1750,25 @@ function edDown(e){
   }
   if (t === "note" || t === "warn"){ ED.drag = {kind:"tap", start:pt}; return; }
   if (t === "pen"){ ED.drag = {kind:"pen", preview:{t:"pen", pts:[pt]}}; return; }
+  if (t === "dim" || t === "arrow"){
+    const f = ED.fit; let best = -1, end = 0, bd = 26;
+    ED.marks.forEach((m,i) => { if (m.t !== "dim" && m.t !== "arrow") return;
+      const d1 = Math.hypot((pt[0]-m.x1)*f.w, (pt[1]-m.y1)*f.h), d2 = Math.hypot((pt[0]-m.x2)*f.w, (pt[1]-m.y2)*f.h);
+      if (d1 < bd){ bd = d1; best = i; end = 1; } if (d2 < bd){ bd = d2; best = i; end = 2; } });
+    if (best >= 0){ ED.sel = best; ED.drag = {kind:"end", i:best, end, start:pt, orig:JSON.parse(JSON.stringify(ED.marks[best])), moved:false}; edDraw(); return; }
+    const hit = hitTest(pt);
+    if (hit >= 0 && (ED.marks[hit].t === "dim" || ED.marks[hit].t === "arrow")){ ED.sel = hit; ED.drag = {kind:"move", i:hit, start:pt, orig:JSON.parse(JSON.stringify(ED.marks[hit])), moved:false}; edDraw(); return; }
+  }
   ED.drag = {kind:"line", start:pt, preview:{t, x1:pt[0], y1:pt[1], x2:pt[0], y2:pt[1], text:""}};
 }
 function edMove(e){
   if (!ED.drag) return; e.preventDefault(); const pt = edPt(e), d = ED.drag;
   if (d.kind === "line"){ d.preview.x2 = pt[0]; d.preview.y2 = pt[1]; }
   else if (d.kind === "pen"){ const last = d.preview.pts[d.preview.pts.length-1]; if (Math.hypot(pt[0]-last[0], pt[1]-last[1]) > 0.004) d.preview.pts.push(pt); }
+  else if (d.kind === "end"){
+    if (Math.hypot((pt[0]-d.start[0])*ED.fit.w, (pt[1]-d.start[1])*ED.fit.h) > 4) d.moved = true;
+    const m = ED.marks[d.i]; if (d.end === 1){ m.x1 = pt[0]; m.y1 = pt[1]; } else { m.x2 = pt[0]; m.y2 = pt[1]; }
+  }
   else if (d.kind === "move"){
     const dx = pt[0]-d.start[0], dy = pt[1]-d.start[1]; if (Math.abs(dx)+Math.abs(dy) > 0.004) d.moved = true;
     const o = d.orig, m = ED.marks[d.i];
@@ -1776,34 +1790,41 @@ function edUp(e){
     const hit = hitTest(d.start);
     if (hit >= 0 && (ED.marks[hit].t === "note" || ED.marks[hit].t === "warn")){ ED.sel = hit; edDraw(); openPanel(hit, false); return; }
     pushUndo(); ED.marks.push({id:newId("m"), t:ED.tool, x:d.start[0], y:d.start[1], text:""}); ED.dirty = true; ED.sel = ED.marks.length-1; edDraw(); openPanel(ED.sel, true);
+  } else if (d.kind === "end"){
+    if (d.moved){ const now = ED.marks[d.i]; ED.marks[d.i] = d.orig; pushUndo(); ED.marks[d.i] = now; ED.dirty = true; edDraw(); }
+    else openPanel(d.i, false, true);
   } else if (d.kind === "move"){
     if (d.moved){ const now = ED.marks[d.i]; ED.marks[d.i] = d.orig; pushUndo(); ED.marks[d.i] = now; ED.dirty = true; edDraw(); }
-    else if (ED.marks[d.i].t !== "pen") openPanel(d.i, false);
+    else if (ED.marks[d.i].t !== "pen") openPanel(d.i, false, ED.marks[d.i].t === "dim");
   }
 }
 const QUICK = {
-  dim: ["+mm","+cm","+height","+width","+depth","+floor to ceiling"],
+  dim: ["+height","+width","+depth","+floor to ceiling","+sticks out","+cm"],
   arrow: ["Socket","Pipe","Out of plumb","Slope"],
   note: ["Socket","Switch","Light point","Skirting","Window sill","Remove?"],
   warn: ["Socket","Pipe","Radiator","Beam","Uneven floor","Wall not square","Cable in wall","Pladur: use anchors"]
 };
-const PLBL = {dim:"Size (e.g. 2435 mm, height floor to ceiling)", arrow:"Label (optional)", note:"Note", warn:"Warning"};
-function openPanel(i, isNew){
+const PLBL = {dim:"Size in mm: just type the number (tap a word below to add it)", arrow:"Label (optional)", note:"Note", warn:"Warning"};
+function openPanel(i, isNew, focusNow){
   const m = ED.marks[i]; ED.panelFor = i; ED.panelNew = isNew;
   $("edPLbl").textContent = PLBL[m.t] || "Text";
-  $("edText").value = m.text || ""; $("edText").placeholder = m.t === "dim" ? "2435 mm" : "";
-  $("edText").setAttribute("inputmode", "text");
+  $("edText").value = m.t === "dim" ? String(m.text || "").replace(/\s*mm$/i, "") : (m.text || ""); $("edText").placeholder = m.t === "dim" ? "2435" : "";
+  $("edText").setAttribute("inputmode", m.t === "dim" ? "decimal" : "text");
+  $("edText").setAttribute("pattern", m.t === "dim" ? "[0-9]*" : ".*");
   $("edQuick").innerHTML = (QUICK[m.t]||[]).map(q=>`<button type="button" data-q="${esc(q)}">${esc(q.replace(/^\+/,""))}</button>`).join("");
   const cuOk = (m.t === "warn" || m.t === "note") && !(ED.p && ED.p.parent);
   $("edCU").hidden = !cuOk; if (cuOk) drawCUList(m);
-  $("edPanel").hidden = false; setTimeout(() => { if (isNew) $("edText").focus(); edDraw(); }, 30);
+  $("edPanel").hidden = false;
+  if (isNew || focusNow){ ED.wantFocus = true; try { $("edText").focus(); } catch(e){} }
+  setTimeout(() => { edDraw(); }, 30);
 }
 function closePanel(){ if ($("edPanel")) $("edPanel").hidden = true; ED.panelFor = -1; setTimeout(() => { if (ED.el && !ED.el.hidden) edDraw(); }, 30); }
-function panelOk(){ const i = ED.panelFor; if (i >= 0 && ED.marks[i]){ const v = $("edText").value.trim(); if (ED.marks[i].text !== v){ ED.marks[i].text = v; ED.dirty = true; } } ED.sel = -1; closePanel(); edDraw(); }
+function sizeText(m, v){ return m && m.t === "dim" && /^\d+([.,]\d+)?$/.test(v) ? v + " mm" : v; }
+function panelOk(){ const i = ED.panelFor; if (i >= 0 && ED.marks[i]){ const v = sizeText(ED.marks[i], $("edText").value.trim()); if (ED.marks[i].text !== v){ ED.marks[i].text = v; ED.dirty = true; } } ED.sel = -1; closePanel(); edDraw(); }
 function panelCancel(){ const i = ED.panelFor; if (ED.panelNew && i >= 0 && ED.marks[i] && !ED.marks[i].text && (ED.marks[i].t === "note" || ED.marks[i].t === "warn")){ ED.marks.splice(i,1); ED.undo.pop(); } ED.sel = -1; closePanel(); edDraw(); }
 async function saveEditor(keepOpen){
   if (!keepOpen && !$("edPanel").hidden) panelOk();
-  if (keepOpen && ED.panelFor >= 0 && ED.marks[ED.panelFor]) ED.marks[ED.panelFor].text = $("edText").value.trim();
+  if (keepOpen && ED.panelFor >= 0 && ED.marks[ED.panelFor]) ED.marks[ED.panelFor].text = sizeText(ED.marks[ED.panelFor], $("edText").value.trim());
   const p = ED.p; if (!p) return false;
   const d = Object.assign({}, p); delete d.id;
   d.marks = ED.marks.map(m => { const o = Object.assign({}, m); delete o.cu; ["x1","y1","x2","y2","x","y"].forEach(k => { if (k in o) o[k] = Math.round(o[k]*10000)/10000; }); if (o.pts) o.pts = o.pts.map(q=>[Math.round(q[0]*10000)/10000, Math.round(q[1]*10000)/10000]); return o; });
@@ -2179,6 +2200,17 @@ function toast(msg){ const t=$("toast"); t.textContent=msg; t.hidden=false; clea
 resetCostForm(); resetHourForm(); resetPayForm(); tickTimer();
 showView(tab);
 window.__blobReady.then(init, init);
+$("reqLay").onclick = async () => {
+  const j = job(); if (!j) return;
+  const d = jobData(j); d.layoutRequest = {at: new Date().toISOString(), note: $("reqNote").value.trim()};
+  try { await put("jobs", cur, d); } catch(e){ return; }
+  $("reqNote").value = "";
+  $("reqState").textContent = "Request saved. Sending to Drive…";
+  await DRV.syncAll();
+  $("reqState").textContent = navigator.onLine ? "Sent. Claude will draw it and tell you on your phone." : "Saved. It goes out with your next sync.";
+};
+function paintReq(){ const j = job(), r = j && j.layoutRequest; if ($("reqState") && r && !$("reqState").textContent) $("reqState").textContent = "Last asked " + new Date(r.at).toLocaleString([], {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}) + "."; }
+setInterval(paintReq, 4000);
 // ---------- Google Drive sync ----------
 DRV.setup({snapshotFor, photosFor, renderMarked, toBlob, toast, jobs: () => S.jobs, slug});
 function snapshotFor(jid){

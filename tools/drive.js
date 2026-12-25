@@ -54,14 +54,14 @@ var DRV = (function(){
   }
   function hash(s){ var h = 0; for (var i = 0; i < s.length; i++){ h = (h * 31 + s.charCodeAt(i)) | 0; } return h; }
   function syncAll(){
-    if (busy) return;
-    if (!url()){ state("Sync isn't set up yet. Open Setup below."); return; }
-    if (!navigator.onLine){ state("No internet right now. Your jobs are safe on the iPad. Sync when you're on Wi-Fi."); return; }
+    if (busy) return Promise.resolve(false);
+    if (!url()){ state("Sync isn't set up yet. Open Setup below."); H.toast("Drive sync isn't set up yet (Job details › Sync)."); return Promise.resolve(false); }
+    if (!navigator.onLine){ state("No internet right now. Your jobs are safe on the iPad. Sync when you're on Wi-Fi."); return Promise.resolve(false); }
     busy = true; var btn = $("drvSync"); if (btn) btn.disabled = true;
     var jobs = H.jobs(), ids = Object.keys(jobs), done = sent(), total = 0, chain = Promise.resolve();
     state("Syncing…");
     ids.forEach(function(id){ chain = chain.then(function(){ state("Syncing " + clean(jobs[id].client) + "…"); return syncJob(id, jobs[id], done).then(function(n){ total += n; }); }); });
-    chain.then(function(){
+    return chain.then(function(){
       lsSet(KEY_LAST, new Date().toISOString());
       state((ids.length === 1 ? "Your job is" : "All " + ids.length + " jobs are") + " in Drive" + (total ? " (" + total + " photo" + (total > 1 ? "s" : "") + " sent)" : "") + ". " + new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}));
       H.toast("Synced to Google Drive"); paintBadge();

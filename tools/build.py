@@ -21,6 +21,9 @@ rep("const cv = scaleToCanvas(im, 2400); doc.w = cv.width; doc.h = cv.height;", 
 rep("const up = await assetsApi.upload(await toBlob(cv, 0.85));", "const up = await assetsApi.upload(await toBlob(cv, 0.8)); cv.width = cv.height = 1;")
 rep('<span class="status" id="syncStatus">Connecting…</span>', '<span class="status" id="syncStatus">Connecting…</span> <span class="status" id="drvBadge" style="--c:var(--warn)" hidden></span>')
 rep("Start with the client's name, or let Claude read the quote or project document for you.", "Start with the client's name. Everything stays on this iPad until you sync it to Google Drive.")
+rep('<p class="note" style="margin:0" id="layIntro">Claude reads your marked-up photos, survey notes and requirements and draws a first layout of each wall with the furniture. Check every size before you use it.</p>',
+ '<p class="note" style="margin:0" id="layIntro">Sends this job to your Drive and asks Claude for a layout: a black-and-white line drawing of each wall with your sizes, a 3D view and suggestions for the client. Claude works on it from your laptop and sends it to your phone.</p><label class="f">Anything Claude should know? (optional)<input id="reqNote" placeholder="e.g. client wants drawers on the left, mirror door"></label><div class="actions"><button class="btn" id="reqLay">Ask Claude for a layout</button><span class="note" id="reqState" style="margin:0"></span></div>')
+
 # --- init: wait for photos, iPad wording ---
 rep('''    b.innerHTML = "<b>Saved on this device only.</b> Open the tracker from its claude.ai link while signed in to keep it in sync between your phone and computer.";''',
     '''    b.innerHTML = "<b>Saved on this iPad.</b> Works without internet. When you have Wi-Fi, use <b>Sync to Google Drive</b> in Job details.";''')
@@ -38,6 +41,18 @@ function snapshotFor(jid){
 function photosFor(jid){ return Object.entries(L[subPath("photos", jid)]||{}).map(([id,d]) => Object.assign({id}, d)); }
 })();''')
 
+rep("window.__blobReady.then(init, init);", """window.__blobReady.then(init, init);
+$("reqLay").onclick = async () => {
+  const j = job(); if (!j) return;
+  const d = jobData(j); d.layoutRequest = {at: new Date().toISOString(), note: $("reqNote").value.trim()};
+  try { await put("jobs", cur, d); } catch(e){ return; }
+  $("reqNote").value = "";
+  $("reqState").textContent = "Request saved. Sending to Drive…";
+  await DRV.syncAll();
+  $("reqState").textContent = navigator.onLine ? "Sent. Claude will draw it and tell you on your phone." : "Saved. It goes out with your next sync.";
+};
+function paintReq(){ const j = job(), r = j && j.layoutRequest; if ($("reqState") && r && !$("reqState").textContent) $("reqState").textContent = "Last asked " + new Date(r.at).toLocaleString([], {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}) + "."; }
+setInterval(paintReq, 4000);""")
 # --- downloads: iOS Safari save via link ---
 rep('''  $("expText").hidden=false; $("expText").value=text; $("expText").select(); toast("Copy the text below and keep it somewhere safe.");''',
     '''  try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text],{type})); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 4000); toast("Saved to Files › Downloads"); return; } catch(e){}
